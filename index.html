@@ -301,7 +301,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px;
-      max-height: 140px;
+      max-height: 110px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -652,7 +652,18 @@
           })
         });
         const d = await r.json();
-        const reply = !r.ok ? (d.error || ("Erro HTTP " + r.status)) : (d.text || d.error || "Sem resposta da IA.");
+        const rawReply =
+            (typeof d === "string" ? d : "") ||
+            d?.text ||
+            d?.response ||
+            d?.output ||
+            d?.message ||
+            d?.result?.response ||
+            (typeof d?.result === "string" ? d.result : "") ||
+            "";
+          const reply = !r.ok
+            ? (d?.error || ("Erro HTTP " + r.status))
+            : (rawReply.trim() || "A IA respondeu vazio. Verifique o modelo no Cloudflare Worker.");
         thinkingBubble.textContent = reply;
         if (r.ok) {
           aiHistory.push({ role: "user", text: prompt }, { role: "assistant", text: reply });
