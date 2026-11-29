@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioBit Financial Notepad</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --income: #15803d;
+      --expense: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 760px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0f766e, #0ea5e9);
+      color: #fff;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat span { font-size: 0.78rem; color: var(--muted); display: block; }
+    .stat strong { font-size: 1.15rem; margin-top: 4px; display: block; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #334155; }
+    button.ai-btn { background: #0284c7; }
+    button.danger { background: #dc2626; width: auto; padding: 6px 10px; font-size: 0.8rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 140px; }
+    .note-item {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .note-item:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.receita { background: #dcfce7; color: var(--income); }
+    .badge.despesa { background: #fee2e2; color: var(--expense); }
+    .badge.nota { background: #fef3c7; color: #92400e; }
+    .ai-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+    }
+    .hidden { display: none; }
+    .top-links { display: flex; gap: 8px; align-items: center; }
+    .top-links a, .top-links button {
+      width: auto;
+      margin: 0;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      text-decoration: none;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>BioBit Financial Notepad</h1>
+        <p>Bloco de notas financeiro com Firebase Firestore + Cloudflare Workers AI</p>
+      </div>
+      <div class="top-links">
+        <a href="https://reas63.github.io/biobit-puter-bridge/" target="_blank" rel="noopener">AI Master Hub</a>
+        <button id="btnLogout" class="hidden">Sair</button>
+      </div>
+    </header>
+
+    <div id="authCard" class="card">
+      <h2 style="margin-top:0;font-size:1.1rem;">Entrar na conta</h2>
+      <p style="color:var(--muted);font-size:0.88rem;">Seus registros ficam salvos com segurança no Firebase Firestore.</p>
+      <input type="email" id="emailInput" placeholder="Seu e-mail" />
+      <input type="password" id="passInput" placeholder="Sua senha (mínimo 6 caracteres)" />
+      <div class="row" style="margin-top:8px;">
+        <button id="btnLogin">Entrar</button>
+        <button id="btnRegister" class="secondary">Criar Conta</button>
+      </div>
+      <p id="authStatus" style="font-size:0.85rem;color:#b91c1c;margin-bottom:0;"></p>
+    </div>
+
+    <div id="appPanel" class="hidden">
+      <div class="card grid-3">
+        <div class="stat">
+          <span>Entradas (Receitas)</span>
+          <strong id="totalIncome" style="color:var(--income);">R$ 0,00</strong>
+        </div>
+        <div class="stat">
+          <span>Saídas (Despesas)</span>
+          <strong id="totalExpense" style="color:var(--expense);">R$ 0,00</strong>
+        </div>
+        <div class="stat">
+          <span>Saldo Atual</span>
+          <strong id="totalBalance">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.05rem;">Novo Lançamento ou Anotação</h2>
+        <div class="row">
+          <select id="entryType">
+            <option value="receita">Receita (+)</option>
+            <option value="despesa">Despesa (-)</option>
+            <option value="nota">Anotação / Lembrete</option>
+          </select>
+          <input type="number" id="entryAmount" step="0.01" placeholder="Valor (R$) — opcional para nota" />
+        </div>
+        <input type="text" id="entryTitle" placeholder="Descrição (ex: Venda Payhip, Supermercado, Meta do mês)" />
+        <textarea id="entryNote" rows="2" placeholder="Observações extras..."></textarea>
+        <button id="btnSaveEntry" style="margin-top:10px;">Salvar no Firebase</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.05rem;">Assistente Financeiro (Cloudflare Workers AI)</h2>
+        <textarea id="aiPromptInput" rows="2" placeholder="Ex: Analise meus gastos acima e sugira onde economizar neste mês..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button id="btnAskAI" class="ai-btn">Perguntar à IA</button>
+          <button id="btnSummarizeAI" class="secondary">Resumir Meus Lançamentos</button>
+        </div>
+        <div id="aiResponseBox" class="ai-box hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.05rem;">Histórico de Anotações e Lançamentos</h2>
+        <div id="entriesList"><p style="color:var(--muted);">Carregando registros...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      query,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBUv0kYk2NYH7HKwqzDfuu6ij_vFvIBn2A",
+      authDomain: "biobit-financial-notepad.firebaseapp.com",
+      projectId: "biobit-financial-notepad",
+      storageBucket: "biobit-financial-notepad.firebasestorage.app",
+      messagingSenderId: "940254279619",
+      appId: "1:940254279619:web:da090ab5049a7cc231ef76",
+      measurementId: "G-YGQ3Y90F2X"
+    };
+
+    const WORKER_AI_URL = "https://biobit-financial-ai.reas63.workers.dev";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let cachedEntries = [];
+    let unsubscribeEntries = null;
+
+    const authCard = document.getElementById("authCard");
+    const appPanel = document.getElementById("appPanel");
+    const btnLogout = document.getElementById("btnLogout");
+    const authStatus = document.getElementById("authStatus");
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    document.getElementById("btnLogin").onclick = async () => {
+      authStatus.textContent = "Entrando...";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("emailInput").value.trim(),
+          document.getElementById("passInput").value
+        );
+        authStatus.textContent = "";
+      } catch (e) {
+        authStatus.textContent = "Erro ao entrar: " + e.message;
+      }
+    };
+
+    document.getElementById("btnRegister").onclick = async () => {
+      authStatus.textContent = "Criando conta...";
+      try {
+        await createUserWithEmailAndPassword(
+          auth,
+          document.getElementById("emailInput").value.trim(),
+          document.getElementById("passInput").value
+        );
+        authStatus.textContent = "";
+      } catch (e) {
+        authStatus.textContent = "Erro ao criar conta: " + e.message;
+      }
+    };
+
+    btnLogout.onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeEntries) {
+        unsubscribeEntries();
+        unsubscribeEntries = null;
+      }
+      if (user) {
+        authCard.classList.add("hidden");
+        appPanel.classList.remove("hidden");
+        btnLogout.classList.remove("hidden");
+        listenUserEntries(user.uid);
+      } else {
+        authCard.classList.remove("hidden");
+        appPanel.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+      }
+    });
+
+    function listenUserEntries(uid) {
+      const q = query(collection(db, "users", uid, "entries"), orderBy("createdAt", "desc"));
+      unsubscribeEntries = onSnapshot(q, (snapshot) => {
+        cachedEntries = [];
+        let income = 0;
+        let expense = 0;
+        const listEl = document.getElementById("entriesList");
+        listEl.innerHTML = "";
+
+        snapshot.forEach((docSnap) => {
+          const item = { id: docSnap.id, ...docSnap.data() };
+          cachedEntries.push(item);
+
+          const amt = Number(item.amount || 0);
+          if (item.type === "receita") income += amt;
+          if (item.type === "despesa") expense += amt;
+
+          const row = document.createElement("div");
+          row.className = "note-item";
+          row.innerHTML = `
+            <div>
+              <span class="badge ${item.type}">${item.type.toUpperCase()}</span>
+              <strong>${item.title || "Sem título"}</strong>
+              ${amt > 0 ? ` — <strong>${formatBRL(amt)}</strong>` : ""}
+              ${item.note ? `<div style="color:var(--muted);font-size:0.86rem;margin-top:4px;">${item.note}</div>` : ""}
+            </div>
+            <button class="danger" data-id="${item.id}">Apagar</button>
+          `;
+          row.querySelector("button").onclick = async () => {
+            await deleteDoc(doc(db, "users", uid, "entries", item.id));
+          };
+          listEl.appendChild(row);
+        });
+
+        if (cachedEntries.length === 0) {
+          listEl.innerHTML = '<p style="color:var(--muted);">Nenhum lançamento ou nota registrada ainda.</p>';
+        }
+
+        document.getElementById("totalIncome").textContent = formatBRL(income);
+        document.getElementById("totalExpense").textContent = formatBRL(expense);
+        document.getElementById("totalBalance").textContent = formatBRL(income - expense);
+      });
+    }
+
+    document.getElementById("btnSaveEntry").onclick = async () => {
+      if (!currentUser) return;
+      const type = document.getElementById("entryType").value;
+      const amount = parseFloat(document.getElementById("entryAmount").value || "0") || 0;
+      const title = document.getElementById("entryTitle").value.trim();
+      const note = document.getElementById("entryNote").value.trim();
+
+      if (!title && !note) {
+        alert("Escreva uma descrição ou observação antes de salvar.");
+        return;
+      }
+
+      await addDoc(collection(db, "users", currentUser.uid, "entries"), {
+        type,
+        amount,
+        title,
+        note,
+        createdAt: serverTimestamp()
+      });
+
+      document.getElementById("entryAmount").value = "";
+      document.getElementById("entryTitle").value = "";
+      document.getElementById("entryNote").value = "";
+    };
+
+    async function callCloudflareAI(promptText) {
+      const box = document.getElementById("aiResponseBox");
+      box.classList.remove("hidden");
+      box.textContent = "Consultando Cloudflare Workers AI...";
+
+      const contextLines = cachedEntries.slice(0, 25).map(
+        (e) => `- [${e.type}] ${e.title}: R$ ${Number(e.amount || 0).toFixed(2)} (${e.note || ""})`
+      ).join("\n");
+
+      const fullPrompt = `${promptText}\n\nRegistros financeiros atuais do usuário:\n${contextLines || "Nenhum registro ainda."}`;
+
+      try {
+        const res = await fetch(WORKER_AI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system: "Você é o assistente financeiro do BioBit Financial Notepad. Responda em português de forma clara, prática e objetiva.",
+            text: fullPrompt
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "Falha na IA");
+        box.textContent = data.text;
+      } catch (err) {
+        box.textContent = "Erro ao conectar com Cloudflare Workers AI: " + err.message;
+      }
+    }
+
+    document.getElementById("btnAskAI").onclick = () => {
+      const q = document.getElementById("aiPromptInput").value.trim();
+      if (!q) return alert("Digite uma pergunta para o assistente financeiro.");
+      callCloudflareAI(q);
+    };
+
+    document.getElementById("btnSummarizeAI").onclick = () => {
+      callCloudflareAI("Faça um resumo objetivo das minhas receitas, despesas, saldo e anotações registradas, dando 3 dicas práticas.");
+    };
+  </script>
+</body>
+</html>
