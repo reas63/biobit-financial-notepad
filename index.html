@@ -295,15 +295,37 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .ai-output {
+    .ai-chat-log {
       margin-top: 6px;
       background: #f1f5f9;
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px;
-      font-size: 0.82rem;
-      white-space: pre-wrap;
-      max-height: 96px;
+      max-height: 140px;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ai-msg {
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      max-width: 92%;
+    }
+    .ai-msg.user {
+      align-self: flex-end;
+      background: #dbeafe;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    .ai-msg.bot {
+      align-self: flex-start;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--text);
     }
 
     .toolbar-strip {
@@ -583,8 +605,73 @@
       renderTape();
     };
 
-    document.getElementById("btnToggleAI").onclick = () => {
-      document.getElementById("aiDrawer").classList.toggle("hidden");
+    let aiHistory = [];
+    let autoAnalyzedPeriod = "";
+
+    function appendChatBubble(role, text) {
+      const log = document.getElementById("aiChatLog");
+      const div = document.createElement("div");
+      div.className = "ai-msg " + (role === "user" ? "user" : "bot");
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      return div;
+    }
+
+    function buildFinancialSnapshot() {
+      const currentPeriod = periods[periodIdx];
+      const periodItems = entries.filter((e) => !e.period || e.period === currentPeriod);
+      const sumExp = periodItems.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+      const sumInc = periodItems.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+      const bal = sumInc - sumExp;
+      const lines = periodItems.slice(-40).map((e) => `${e.sign === "+" ? "+" : "-"} ${fmtNum(e.amount)} ${e.title || "parcela"}`).join("\n");
+      return {
+        currentPeriod,
+        snapshot: `Período: ${currentPeriod}\nTotal Despesas: -${fmtNum(sumExp)}\nTotal Receitas: +${fmtNum(sumInc)}\nSaldo: ${bal >= 0 ? "+" : "-"}${fmtNum(Math.abs(bal))}\nParcelas/Lançamentos:\n${lines || "Nenhum lançamento"}`
+      };
+    }
+
+    async function askFinancialChat(questionText, isAutoAnalysis = false) {
+      const { currentPeriod, snapshot } = buildFinancialSnapshot();
+      const prompt = questionText || "Faça uma análise das minhas finanças (despesas, receitas, parcelas e saldo) e dê sugestões práticas em tópicos curtos.";
+
+      if (!isAutoAnalysis) {
+        appendChatBubble("user", prompt);
+      }
+
+      const thinkingBubble = appendChatBubble("bot", isAutoAnalysis ? "Analisando suas finanças..." : "Pensando...");
+      const recentTurns = aiHistory.slice(-6).map((m) => `${m.role === "user" ? "Usuário" : "IA"}: ${m.text}`).join("\n");
+
+      try {
+        const r = await fetch(WORKER_AI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system: "Você é um assistente financeiro em formato de chat no BioBit Financial Notepad. Analise os números, responda perguntas do usuário e dê sugestões práticas e objetivas em português.",
+            text: `${snapshot}\n${recentTurns ? "\nConversa anterior:\n" + recentTurns + "\n" : ""}\nPergunta/Pedido: ${prompt}`
+          })
+        });
+        const d = await r.json();
+        const reply = !r.ok ? (d.error || ("Erro HTTP " + r.status)) : (d.text || d.error || "Sem resposta da IA.");
+        thinkingBubble.textContent = reply;
+        if (r.ok) {
+          aiHistory.push({ role: "user", text: prompt }, { role: "assistant", text: reply });
+          if (isAutoAnalysis) autoAnalyzedPeriod = currentPeriod;
+        }
+      } catch (e) {
+        thinkingBubble.textContent = "Erro de conexão com a IA: " + e.message;
+      }
+    }
+
+    document.getElementById("btnToggleAI").onclick = async () => {
+      const drawer = document.getElementById("aiDrawer");
+      drawer.classList.toggle("hidden");
+      if (!drawer.classList.contains("hidden")) {
+        const currentPeriod = periods[periodIdx];
+        if (autoAnalyzedPeriod !== currentPeriod || document.getElementById("aiChatLog").children.length === 0) {
+          await askFinancialChat("Faça uma análise rápida das minhas finanças atuais e dê sugestões práticas.", true);
+        }
+      }
     };
 
     document.getElementById("btnFocusDesc").onclick = () => {
@@ -776,29 +863,10 @@
     });
 
     document.getElementById("btnSendAI").onclick = async () => {
-      const out = document.getElementById("aiOutput");
-      const prompt = document.getElementById("aiPrompt").value.trim() || "Resuma parcelas, total e saldo.";
-      out.classList.remove("hidden");
-      out.textContent = "Consultando IA...";
-
-      const lines = entries
-        .slice(-30)
-        .map((e) => `${e.sign || "-"} ${fmtNum(e.amount)} ${e.title}`)
-        .join("\n");
-      try {
-        const r = await fetch(WORKER_AI_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system: "Você é o assistente financeiro do BioBit Financial Notepad. Responda em português de forma direta e objetiva.",
-            text: `${prompt}\n\nParcelas:\n${lines || "Sem lançamentos"}`
-          })
-        });
-        const d = await r.json();
-        out.textContent = d.text || d.error || "Sem resposta";
-      } catch (e) {
-        out.textContent = "Erro: " + e.message;
-      }
+      const input = document.getElementById("aiPrompt");
+      const q = input.value.trim();
+      input.value = "";
+      await askFinancialChat(q, false);
     };
   </script>
 </body>
