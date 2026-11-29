@@ -142,6 +142,10 @@
       overflow: hidden;
     }
 
+    .tape-area.compact {
+      flex: 0 0 115px;
+      max-height: 115px;
+    }
     .tape-area {
       flex: 1 1 auto;
       min-height: 0;
@@ -301,7 +305,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px;
-      max-height: 110px;
+      max-height: 185px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -677,6 +681,7 @@
     document.getElementById("btnToggleAI").onclick = async () => {
       const drawer = document.getElementById("aiDrawer");
       drawer.classList.toggle("hidden");
+      document.getElementById("tapeFeed").classList.toggle("compact", !drawer.classList.contains("hidden"));
       if (!drawer.classList.contains("hidden")) {
         const currentPeriod = periods[periodIdx];
         if (autoAnalyzedPeriod !== currentPeriod || document.getElementById("aiChatLog").children.length === 0) {
