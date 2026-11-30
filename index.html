@@ -1125,6 +1125,10 @@
       wrap.appendChild(bubble);
       aiChatLog.appendChild(wrap);
       aiChatLog.scrollTop = aiChatLog.scrollHeight;
+      if (currentLang !== "pt-BR") {
+        clearTimeout(window.__bioRetranslateTimer);
+        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 180);
+      }
       return bubble;
     }
 
@@ -1200,7 +1204,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
+            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[(langSelect && langSelect.value) || currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
             prompt,
             text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
@@ -1557,7 +1561,29 @@
           if (saved.title && saved.title.trim()) unique.add(saved.title.trim());
         });
 
+        const monthMap = {
+          "janeiro": { "en-US": "January", "es-ES": "Enero", "fr-FR": "Janvier", "de-DE": "Januar", "it-IT": "Gennaio" },
+          "fevereiro": { "en-US": "February", "es-ES": "Febrero", "fr-FR": "Février", "de-DE": "Februar", "it-IT": "Febbraio" },
+          "março": { "en-US": "March", "es-ES": "Marzo", "fr-FR": "Mars", "de-DE": "März", "it-IT": "Marzo" },
+          "abril": { "en-US": "April", "es-ES": "Abril", "fr-FR": "Avril", "de-DE": "April", "it-IT": "Aprile" },
+          "maio": { "en-US": "May", "es-ES": "Mayo", "fr-FR": "Mai", "de-DE": "Mai", "it-IT": "Maggio" },
+          "junho": { "en-US": "June", "es-ES": "Junio", "fr-FR": "Juin", "de-DE": "Juni", "it-IT": "Giugno" },
+          "julho": { "en-US": "July", "es-ES": "Julio", "fr-FR": "Juillet", "de-DE": "Juli", "it-IT": "Luglio" },
+          "agosto": { "en-US": "August", "es-ES": "Agosto", "fr-FR": "Août", "de-DE": "August", "it-IT": "Agosto" },
+          "setembro": { "en-US": "September", "es-ES": "Septiembre", "fr-FR": "Septembre", "de-DE": "September", "it-IT": "Settembre" },
+          "outubro": { "en-US": "October", "es-ES": "Octubre", "fr-FR": "Octobre", "de-DE": "Oktober", "it-IT": "Ottobre" },
+          "novembro": { "en-US": "November", "es-ES": "Noviembre", "fr-FR": "Novembre", "de-DE": "November", "it-IT": "Novembre" },
+          "dezembro": { "en-US": "December", "es-ES": "Diciembre", "fr-FR": "Décembre", "de-DE": "Dezember", "it-IT": "Dicembre" }
+        };
         const map = await queryWorkerTranslation([...unique], currentLang);
+        [...unique].forEach((u) => {
+          if (!map[u]) {
+            const m = u.toLowerCase().match(/^(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(\s+\d{4})?$/);
+            if (m && monthMap[m[1]] && monthMap[m[1]][currentLang]) {
+              map[u] = monthMap[m[1]][currentLang] + (m[2] || "");
+            }
+          }
+        });
 
         textNodes.forEach((n) => {
           const orig = origNodeText.get(n) || "";
@@ -1727,6 +1753,10 @@
 
       if (!editingId) {
         tapeFeed.scrollTop = tapeFeed.scrollHeight;
+      }
+      if (currentLang !== "pt-BR") {
+        clearTimeout(window.__bioRetranslateTimer);
+        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 180);
       }
     }
 
