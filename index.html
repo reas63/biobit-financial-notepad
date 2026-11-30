@@ -1209,7 +1209,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: `Você é o consultor financeiro do BioBit Financial Notepad. Regras obrigatórias: o BioBit Financial Notepad é um aplicativo gratuito de controle financeiro pessoal, fita de cálculo e parcelas (NÃO existem planos pagos, assinaturas de $99/$199/$299 nem análise biométrica). Responda APENAS com base nas contas, parcelas, receitas, despesas e saldo do usuário. Seja direto e útil. Responda SEMPRE no idioma ${LANG_NAMES[(langSelect && langSelect.value) || currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
+            system: `Você é um assistente discreto e objetivo de finanças pessoais do BioBit Financial Notepad. Responda apenas sobre contas, parcelas, receitas, despesas e saldo do usuário, sem planos pagos, sem biometria e sem comentários extras. Dados atuais: ${JSON.stringify(buildDiscreetFinanceContext())}. Regras obrigatórias: o BioBit Financial Notepad é um aplicativo gratuito de controle financeiro pessoal, fita de cálculo e parcelas (NÃO existem planos pagos, assinaturas de $99/$199/$299 nem análise biométrica). Responda APENAS com base nas contas, parcelas, receitas, despesas e saldo do usuário. Seja direto e útil. Responda SEMPRE no idioma ${LANG_NAMES[(langSelect && langSelect.value) || currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
             prompt,
             text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
@@ -1574,6 +1574,48 @@
         "resumo geral": "Resumen general"
       }
     };
+
+    
+    function buildDiscreetFinanceContext() {
+      const periodText = (document.getElementById("periodLabel")?.textContent || currentPeriod || "").trim();
+      const rows = [...document.querySelectorAll("#tapeFeed .tape-row")].map((row) => {
+        const signEl = row.querySelector(".tape-sign, .tape-sign-btn");
+        const amtEl = row.querySelector(".tape-amount");
+        const lblEl = row.querySelector(".tape-label");
+        const sign = (signEl?.textContent || "").trim();
+        const amt = (amtEl?.textContent || "").trim();
+        const lbl = (lblEl?.dataset?.origLabel || lblEl?.textContent || "").trim();
+        return `${sign || ""} ${amt || ""} ${lbl || ""}`.trim();
+      }).filter(Boolean);
+
+      const summaryTexts = [...document.querySelectorAll("#summaryBox, .summary-box, .totals-box, #totalsBox")]
+        .map((el) => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+
+      return {
+        period: periodText,
+        itemsCount: rows.length,
+        items: rows.slice(0, 40),
+        summary: summaryTexts.join(" | ").slice(0, 500)
+      };
+    }
+
+    function isOffTopicOrIndiscreetReply(replyText) {
+      const low = String(replyText || "").toLowerCase();
+      return /biometric|biometr|biological|well-being|\$99|\$199|\$299|elite|premium package|packages:/i.test(low);
+    }
+
+    function buildLocalObjectiveFallback(langCode) {
+      const ctx = buildDiscreetFinanceContext();
+      const sample = ctx.items.slice(0, 8).join("; ");
+      if (langCode && langCode.startsWith("en")) {
+        return `Period: ${ctx.period || "current"} | Items: ${ctx.itemsCount}${ctx.summary ? " | " + ctx.summary : ""}${sample ? " | Entries: " + sample : ""}.`;
+      }
+      if (langCode && langCode.startsWith("es")) {
+        return `Período: ${ctx.period || "actual"} | Registros: ${ctx.itemsCount}${ctx.summary ? " | " + ctx.summary : ""}${sample ? " | Movimientos: " + sample : ""}.`;
+      }
+      return `Período: ${ctx.period || "atual"} | Itens: ${ctx.itemsCount}${ctx.summary ? " | " + ctx.summary : ""}${sample ? " | Lançamentos: " + sample : ""}.`;
+    }
 
     function getAllChatMessageNodes() {
       const box = document.getElementById("aiChatLog");
