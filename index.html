@@ -1559,49 +1559,130 @@
 
     
     
-    function getChatBubbleElements() {
+    
+    const CHAT_PHRASE_DICT = {
+      "en-US": {
+        "redução de despesas": "Expense Reduction",
+        "sugestões de economia": "Savings tips",
+        "analisar gastos": "Analyze expenses",
+        "resumo geral": "Overall summary"
+      },
+      "es-ES": {
+        "redução de despesas": "Reducción de Gastos",
+        "sugestões de economia": "Consejos de ahorro",
+        "analisar gastos": "Analizar gastos",
+        "resumo geral": "Resumen general"
+      }
+    };
+
+    function getAllChatMessageNodes() {
       const box = document.getElementById("aiChatLog");
       if (!box) return [];
-      const bubbles = [...box.querySelectorAll(".chat-bubble, .message, .msg, .ai-msg, .user-msg")];
-      if (bubbles.length) return bubbles;
-      return [...box.children].filter((el) => (el.textContent || "").trim().length > 0);
+      const explicit = [...box.querySelectorAll(".chat-bubble, .bubble, .message, .msg, .ai-msg, .user-msg, .chat-item, .chat-row, p, div")];
+      const leaves = explicit.filter((el) => {
+        if (el === box) return false;
+        if (el.querySelector(".chat-bubble, .bubble, .message, .msg, .ai-msg, .user-msg, .chat-item, .chat-row")) return false;
+        const hasChildTextBlock = [...el.children].some((ch) => (ch.textContent || "").trim().length > 0 && ch.children.length === 0);
+        if (hasChildTextBlock && el.children.length > 1) return false;
+        return (el.textContent || "").trim().length > 0;
+      });
+      if (leaves.length) return leaves;
+      return [...box.childNodes].filter((nd) => nd.nodeType === 3 && (nd.nodeValue || "").trim().length > 0);
+    }
+
+    function translateChatTextFast(text, langCode) {
+      const raw = String(text || "");
+      if (!langCode || langCode === "pt-BR") return raw;
+      const cacheKey = "chat::" + langCode + "::" + raw.trim();
+      if (dynamicCache[cacheKey]) return dynamicCache[cacheKey];
+      if (dynamicCache[langCode + "::" + raw.trim()]) return dynamicCache[langCode + "::" + raw.trim()];
+      let out = raw;
+      const dict = CHAT_PHRASE_DICT[langCode] || {};
+      Object.keys(dict).forEach((k) => {
+        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        out = out.replace(re, dict[k]);
+      });
+      return out;
+    }
+
+    async function translateSingleChatItem(srcText, langCode) {
+      const clean = String(srcText || "").trim();
+      if (!clean || !langCode || langCode === "pt-BR") return clean;
+      const cacheKey = "chat::" + langCode + "::" + clean;
+      if (dynamicCache[cacheKey]) return dynamicCache[cacheKey];
+      if (dynamicCache[langCode + "::" + clean]) return dynamicCache[langCode + "::" + clean];
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(WORKER_AI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            system: `Translate the following chat message accurately into ${LANG_NAMES[langCode] || langCode}. Keep numbers, currency values, and bullet/numbered structure. Output ONLY the translated text without quotes or commentary.`,
+            prompt: clean,
+            text: clean
+          })
+        });
+        const raw = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(raw); } catch { parsed = null; }
+        let out = (parsed && (parsed.text || parsed.response || parsed.output || parsed.result?.response)) || raw;
+        out = String(out || "").trim().replace(/^["']|["']$/g, "");
+        if (out && !/MYMEMORY WARNING/i.test(out)) {
+          dynamicCache[cacheKey] = out;
+          return out;
+        }
+      } catch {
+      } finally {
+        clearTimeout(timer);
+      }
+      return translateChatTextFast(clean, langCode);
     }
 
     async function translateChatMessages(langCode) {
-      const bubbles = getChatBubbleElements();
-      if (!bubbles.length) return;
+      const nodes = getAllChatMessageNodes();
+      if (!nodes.length) return;
 
       if (!langCode || langCode === "pt-BR") {
-        bubbles.forEach((b) => {
-          if (b.dataset.origChat) b.textContent = b.dataset.origChat;
+        nodes.forEach((nd) => {
+          if (nd.nodeType === 3) {
+            if (nd.__origChatText) nd.nodeValue = nd.__origChatText;
+          } else if (nd.dataset && nd.dataset.origChat) {
+            nd.textContent = nd.dataset.origChat;
+          }
         });
         return;
       }
 
-      const toTranslate = [];
-      bubbles.forEach((b) => {
-        if (!b.dataset.origChat) {
-          b.dataset.origChat = (b.textContent || "").trim();
-        }
-        const orig = b.dataset.origChat;
+      const pendingPairs = [];
+      nodes.forEach((nd) => {
+        const isText = nd.nodeType === 3;
+        const orig = isText
+          ? (nd.__origChatText || (nd.__origChatText = nd.nodeValue || "")).trim()
+          : (nd.dataset.origChat || (nd.dataset.origChat = (nd.textContent || "").trim()));
         if (!orig) return;
-        const cached = dynamicCache[langCode + "::" + orig] || (STATIC_DICT[langCode] && STATIC_DICT[langCode][orig]);
-        if (cached) {
-          b.textContent = cached;
-        } else {
-          toTranslate.push(orig);
+
+        const fast = translateChatTextFast(orig, langCode);
+        if (fast !== orig) {
+          if (isText) nd.nodeValue = fast;
+          else nd.textContent = fast;
         }
+        pendingPairs.push({ nd, isText, orig });
       });
 
-      const unique = [...new Set(toTranslate)];
-      if (unique.length) {
-        const map = await queryWorkerTranslation(unique, langCode);
-        bubbles.forEach((b) => {
-          const orig = (b.dataset.origChat || "").trim();
-          if (orig && map[orig]) {
-            b.textContent = map[orig];
-          }
-        });
+      const uniqueOrigs = [...new Set(pendingPairs.map((p) => p.orig))];
+      for (const src of uniqueOrigs) {
+        const tr = await translateSingleChatItem(src, langCode);
+        if (tr && tr !== src) {
+          pendingPairs.forEach((item) => {
+            if (item.orig === src) {
+              if (item.isText) item.nd.nodeValue = tr;
+              else item.nd.textContent = tr;
+            }
+          });
+        }
       }
     }
 
