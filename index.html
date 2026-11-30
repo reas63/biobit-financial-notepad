@@ -1125,6 +1125,9 @@
       wrap.appendChild(bubble);
       aiChatLog.appendChild(wrap);
       aiChatLog.scrollTop = aiChatLog.scrollHeight;
+      if (currentLang !== "pt-BR") {
+        translateAppUI(currentLang);
+      }
       return bubble;
     }
 
@@ -1200,7 +1203,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: "Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE em português, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.",
+            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[currentLang] || "Português (Brasil)"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
             prompt,
             text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
@@ -1349,75 +1352,156 @@
 
 
     const langSelect = document.getElementById("langSelect");
-    const origTexts = new Map();
+    const LANG_NAMES = {
+      "pt-BR": "Português (Brasil)",
+      "en-US": "English",
+      "es-ES": "Español",
+      "fr-FR": "Français",
+      "de-DE": "Deutsch",
+      "it-IT": "Italiano"
+    };
+    let currentLang = "pt-BR";
+    const textNodeOrig = new WeakMap();
+    const attrOrig = new WeakMap();
+    const translationCache = {};
 
-    function captureTranslatableNodes() {
-      const selectors = [
-        ".auth-card h2", ".auth-card p", "#btnLogin", "#btnRegister",
-        "#btnToggleAI", "#btnLogout", "#btnSaveAccount", "#btnCancelEdit",
-        ".tape-section-label", "#btnTabChat", "#btnTabPaste", "#btnClearChat",
-        "#btnCloseAI", ".chip-btn", "#btnSendAI", "#btnBuildDraft", "#btnParseNotes",
-        ".paste-hint", "#btnLaunchKey"
-      ];
-      selectors.forEach((sel) => {
-        document.querySelectorAll(sel).forEach((el) => {
-          if (!origTexts.has(el)) origTexts.set(el, el.textContent);
-        });
-      });
-      const placeholders = [
-        ["#emailInput", "placeholder"],
-        ["#passInput", "placeholder"],
-        ["#entryValInput", "placeholder"],
-        ["#entryDescInput", "placeholder"],
-        ["#aiPrompt", "placeholder"],
-        ["#rawNotesInput", "placeholder"]
-      ];
-      placeholders.forEach(([sel, attr]) => {
-        const el = document.querySelector(sel);
-        if (el && !origTexts.has(el)) {
-          origTexts.set(el, { attr, text: el.getAttribute(attr) || "" });
+    function collectAllTranslatables() {
+      const items = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) return NodeFilter.FILTER_REJECT;
+          if (parent.closest("#langSelect")) return NodeFilter.FILTER_REJECT;
+          const raw = node.nodeValue || "";
+          const trimmed = raw.trim();
+          if (!trimmed || /^[0-9.,+\-*/%=×÷⌫↵✕↑↓‹›≡]+$/.test(trimmed)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
         }
       });
+
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!textNodeOrig.has(n)) textNodeOrig.set(n, n.nodeValue);
+        const orig = textNodeOrig.get(n);
+        const trimmed = orig.trim();
+        if (trimmed) items.push({ type: "text", node: n, orig, trimmed });
+      }
+
+      document.querySelectorAll("input[placeholder], textarea[placeholder], [title]").forEach((el) => {
+        if (el.closest("#langSelect")) return;
+        if (!attrOrig.has(el)) {
+          attrOrig.set(el, {
+            placeholder: el.getAttribute("placeholder"),
+            title: el.getAttribute("title")
+          });
+        }
+        const saved = attrOrig.get(el);
+        if (saved.placeholder && saved.placeholder.trim()) {
+          items.push({ type: "placeholder", el, orig: saved.placeholder, trimmed: saved.placeholder.trim() });
+        }
+        if (saved.title && saved.title.trim()) {
+          items.push({ type: "title", el, orig: saved.title, trimmed: saved.title.trim() });
+        }
+      });
+
+      return items;
     }
 
-    async function translateString(text, targetLang) {
-      if (!text || targetLang === "pt-BR") return text;
-      const shortLang = targetLang.split("-")[0];
-      try {
-        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=pt|${encodeURIComponent(shortLang)}`;
-        const resp = await fetch(url);
-        const data = await resp.json();
-        const out = data?.responseData?.translatedText;
-        if (out && !/MYMEMORY WARNING/i.test(out)) return out;
-      } catch {}
-      return text;
+    async function translateBatchWithWorker(uniqueTexts, targetLang) {
+      const langLabel = LANG_NAMES[targetLang] || targetLang;
+      const cacheKeyPrefix = targetLang + "::";
+      const missing = uniqueTexts.filter((t) => !(cacheKeyPrefix + t in translationCache));
+
+      if (missing.length > 0) {
+        try {
+          const res = await fetch(WORKER_AI_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system: `Você é um tradutor preciso de interfaces de aplicativos financeiros e chats. Traduza cada string do array JSON para ${langLabel}. Mantenha números, valores monetários, símbolos (+, -, R$) e formatação. Retorne EXCLUSIVAMENTE um JSON válido no formato {"translations":["..."]} na exata mesma ordem do array recebido, sem markdown ou explicações.`,
+              prompt: JSON.stringify(missing),
+              text: JSON.stringify(missing)
+            })
+          });
+          const raw = await res.text();
+          let parsed = null;
+          try { parsed = JSON.parse(raw); } catch { parsed = null; }
+          const textOut =
+            (parsed && (parsed.text || parsed.response || parsed.output || parsed.result?.response)) ||
+            (typeof parsed?.result === "string" ? parsed.result : raw);
+
+          const jsonMatch = String(textOut || "").match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const obj = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(obj.translations)) {
+              missing.forEach((src, idx) => {
+                if (typeof obj.translations[idx] === "string" && obj.translations[idx].trim()) {
+                  translationCache[cacheKeyPrefix + src] = obj.translations[idx];
+                }
+              });
+            }
+          }
+        } catch {}
+      }
+
+      for (const src of missing) {
+        if (!(cacheKeyPrefix + src in translationCache)) {
+          try {
+            const shortLang = targetLang.split("-")[0];
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(src)}&langpair=pt|${encodeURIComponent(shortLang)}`;
+            const r = await fetch(url);
+            const d = await r.json();
+            const tr = d?.responseData?.translatedText;
+            if (tr && !/MYMEMORY WARNING/i.test(tr)) {
+              translationCache[cacheKeyPrefix + src] = tr;
+            }
+          } catch {}
+        }
+      }
     }
 
     async function translateAppUI(targetLang) {
-      captureTranslatableNodes();
-      for (const [el, saved] of origTexts.entries()) {
-        if (typeof saved === "string") {
-          el.textContent = await translateString(saved, targetLang);
-        } else if (saved && saved.attr) {
-          el.setAttribute(saved.attr, await translateString(saved.text, targetLang));
-        }
+      currentLang = targetLang || "pt-BR";
+      const items = collectAllTranslatables();
+
+      if (currentLang === "pt-BR") {
+        items.forEach((it) => {
+          if (it.type === "text") it.node.nodeValue = it.orig;
+          else if (it.type === "placeholder") it.el.setAttribute("placeholder", it.orig);
+          else if (it.type === "title") it.el.setAttribute("title", it.orig);
+        });
+        return;
       }
-      if (targetLang !== "pt-BR") {
-        const aiBubbles = aiChatLog.querySelectorAll(".chat-bubble");
-        for (const b of aiBubbles) {
-          if (b.textContent && b.textContent.trim()) {
-            b.textContent = await translateString(b.textContent, targetLang);
-          }
+
+      const unique = [...new Set(items.map((i) => i.trimmed))];
+      await translateBatchWithWorker(unique, currentLang);
+      const cacheKeyPrefix = currentLang + "::";
+
+      items.forEach((it) => {
+        const translated = translationCache[cacheKeyPrefix + it.trimmed];
+        if (!translated) return;
+        if (it.type === "text") {
+          const leading = (it.orig.match(/^\s*/) || [""])[0];
+          const trailing = (it.orig.match(/\s*$/) || [""])[0];
+          it.node.nodeValue = leading + translated + trailing;
+        } else if (it.type === "placeholder") {
+          it.el.setAttribute("placeholder", translated);
+        } else if (it.type === "title") {
+          it.el.setAttribute("title", translated);
         }
-      }
+      });
     }
 
     if (langSelect) {
       langSelect.onchange = async () => {
-        await translateAppUI(langSelect.value);
+        const chosen = langSelect.value;
+        langSelect.disabled = true;
+        await translateAppUI(chosen);
+        langSelect.disabled = false;
       };
     }
-    
+
     function renderMonthHistory() {
       const strip = document.getElementById("monthHistoryStrip");
       if (!strip) return;
@@ -1550,6 +1634,9 @@
 
       if (!editingId) {
         tapeFeed.scrollTop = tapeFeed.scrollHeight;
+      }
+      if (currentLang !== "pt-BR") {
+        translateAppUI(currentLang);
       }
     }
 
