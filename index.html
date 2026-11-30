@@ -1440,6 +1440,35 @@
     const origAttrMap = new WeakMap();
     const dynamicCache = {};
 
+    
+    const MONTH_TRANSLATIONS = {
+      "janeiro": { "en-US": "January", "es-ES": "Enero", "fr-FR": "Janvier", "de-DE": "Januar", "it-IT": "Gennaio" },
+      "fevereiro": { "en-US": "February", "es-ES": "Febrero", "fr-FR": "Février", "de-DE": "Februar", "it-IT": "Febbraio" },
+      "março": { "en-US": "March", "es-ES": "Marzo", "fr-FR": "Mars", "de-DE": "März", "it-IT": "Marzo" },
+      "marco": { "en-US": "March", "es-ES": "Marzo", "fr-FR": "Mars", "de-DE": "März", "it-IT": "Marzo" },
+      "abril": { "en-US": "April", "es-ES": "Abril", "fr-FR": "Avril", "de-DE": "April", "it-IT": "Aprile" },
+      "maio": { "en-US": "May", "es-ES": "Mayo", "fr-FR": "Mai", "de-DE": "Mai", "it-IT": "Maggio" },
+      "junho": { "en-US": "June", "es-ES": "Junio", "fr-FR": "Juin", "de-DE": "Juni", "it-IT": "Giugno" },
+      "julho": { "en-US": "July", "es-ES": "Julio", "fr-FR": "Juillet", "de-DE": "Juli", "it-IT": "Luglio" },
+      "agosto": { "en-US": "August", "es-ES": "Agosto", "fr-FR": "Août", "de-DE": "August", "it-IT": "Agosto" },
+      "setembro": { "en-US": "September", "es-ES": "Septiembre", "fr-FR": "Septembre", "de-DE": "September", "it-IT": "Settembre" },
+      "outubro": { "en-US": "October", "es-ES": "Octubre", "fr-FR": "Octobre", "de-DE": "Oktober", "it-IT": "Ottobre" },
+      "novembro": { "en-US": "November", "es-ES": "Noviembre", "fr-FR": "Novembre", "de-DE": "November", "it-IT": "Novembre" },
+      "dezembro": { "en-US": "December", "es-ES": "Diciembre", "fr-FR": "Décembre", "de-DE": "Dezember", "it-IT": "Dicembre" }
+    };
+
+    function translateMonthText(str, langCode) {
+      if (!str || !langCode || langCode === "pt-BR") return str;
+      return String(str).replace(
+        /\b(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b(\s+\d{4})?/gi,
+        (match, mWord, yearPart) => {
+          const key = String(mWord).toLowerCase();
+          const trMonth = MONTH_TRANSLATIONS[key] && MONTH_TRANSLATIONS[key][langCode];
+          return (trMonth || mWord) + (yearPart || "");
+        }
+      );
+    }
+
     function snapshotDom() {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
@@ -1588,9 +1617,13 @@
         textNodes.forEach((n) => {
           const orig = origNodeText.get(n) || "";
           const t = orig.trim();
-          if (t && map[t]) {
-            const lead = (orig.match(/^\s*/) || [""])[0];
-            const trail = (orig.match(/\s*$/) || [""])[0];
+          if (!t) return;
+          const lead = (orig.match(/^\s*/) || [""])[0];
+          const trail = (orig.match(/\s*$/) || [""])[0];
+          const monthConverted = translateMonthText(orig, currentLang);
+          if (monthConverted !== orig) {
+            n.nodeValue = monthConverted;
+          } else if (map[t]) {
             n.nodeValue = lead + map[t] + trail;
           }
         });
@@ -1637,7 +1670,7 @@
         chip.type = "button";
         chip.className = "history-chip" + (idx === periodIdx ? " active" : "");
         chip.innerHTML = `
-          <span class="history-month">${p}</span>
+          <span class="history-month">${translateMonthText(p, currentLang)}</span>
           <span class="history-bal ${bal >= 0 ? "pos" : "neg"}">${bal >= 0 ? "+" : "-"}${fmtNum(Math.abs(bal))}</span>
         `;
         chip.onclick = () => {
@@ -1657,7 +1690,7 @@
     
     function renderTape() {
       const currentPeriod = periods[periodIdx];
-      periodLabel.textContent = currentPeriod;
+      periodLabel.textContent = translateMonthText(currentPeriod, currentLang);
       const periodItems = entries.filter((e) => !e.period || String(e.period).toLowerCase() === currentPeriod.toLowerCase());
 
       let totalDespesas = 0;
