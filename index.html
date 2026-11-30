@@ -1125,9 +1125,6 @@
       wrap.appendChild(bubble);
       aiChatLog.appendChild(wrap);
       aiChatLog.scrollTop = aiChatLog.scrollHeight;
-      if (currentLang !== "pt-BR") {
-        translateAppUI(currentLang);
-      }
       return bubble;
     }
 
@@ -1203,7 +1200,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[currentLang] || "Português (Brasil)"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
+            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
             prompt,
             text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
@@ -1353,152 +1350,248 @@
 
     const langSelect = document.getElementById("langSelect");
     const LANG_NAMES = {
-      "pt-BR": "Português (Brasil)",
+      "pt-BR": "Portugues",
       "en-US": "English",
-      "es-ES": "Español",
-      "fr-FR": "Français",
+      "es-ES": "Espanol",
+      "fr-FR": "Francais",
       "de-DE": "Deutsch",
       "it-IT": "Italiano"
     };
-    let currentLang = "pt-BR";
-    const textNodeOrig = new WeakMap();
-    const attrOrig = new WeakMap();
-    const translationCache = {};
+    const STATIC_DICT = {
+      "en-US": {
+        "BioBit Financial Notepad": "BioBit Financial Notepad",
+        "Entre com seu e-mail e senha para sincronizar suas parcelas, total e saldo no Firestore.": "Sign in with your email and password to sync installments, total, and balance in Firestore.",
+        "E-mail": "Email",
+        "Senha": "Password",
+        "Entrar": "Sign In",
+        "Criar Conta": "Create Account",
+        "Chat IA": "AI Chat",
+        "Sair": "Sign Out",
+        "Parcelas (toque para editar valor ou descrição)": "Items (tap to edit amount or description)",
+        "Total Despesas": "Total Expenses",
+        "Total Receitas": "Total Income",
+        "Saldo": "Balance",
+        "Descrição (ex: luz, net, salário)": "Description (e.g. power, internet, salary)",
+        "- Despesa": "- Expense",
+        "+ Receita": "+ Income",
+        "SALVAR CONTA": "SAVE ITEM",
+        "LANÇAR": "ADD",
+        "SALVAR": "SAVE",
+        "Cancelar": "Cancel",
+        "BioBit IA & Colar Texto": "BioBit AI & Paste Text",
+        "Chat": "Chat",
+        "Colar Mês/Texto": "Paste Month/Text",
+        "Limpar": "Clear",
+        "Fechar": "Close",
+        "Analisar gastos": "Analyze expenses",
+        "Sugestões de economia": "Savings tips",
+        "Resumo geral": "Overall summary",
+        "Pergunte sobre suas contas, parcelas ou saldo...": "Ask about your bills, items, or balance...",
+        "Enviar": "Send",
+        "Montar Lista": "Build List",
+        "Lançar Tudo": "Add All",
+        "Monte para editar valor, +/- e mover parcelas.": "Build list to edit amount, +/-, and move items.",
+        "Detecta mês/ano, +receita, -despesa e monta total e saldo.": "Detects month/year, +income, -expense, total, and balance."
+      },
+      "es-ES": {
+        "BioBit Financial Notepad": "BioBit Financial Notepad",
+        "Entre com seu e-mail e senha para sincronizar suas parcelas, total e saldo no Firestore.": "Inicia sesión con tu correo y contraseña para sincronizar cuotas, total y saldo en Firestore.",
+        "E-mail": "Correo",
+        "Senha": "Contraseña",
+        "Entrar": "Entrar",
+        "Criar Conta": "Crear Cuenta",
+        "Chat IA": "Chat IA",
+        "Sair": "Salir",
+        "Parcelas (toque para editar valor ou descrição)": "Cuotas (toca para editar monto o descripción)",
+        "Total Despesas": "Total Gastos",
+        "Total Receitas": "Total Ingresos",
+        "Saldo": "Saldo",
+        "Descrição (ex: luz, net, salário)": "Descripción (ej.: luz, internet, salario)",
+        "- Despesa": "- Gasto",
+        "+ Receita": "+ Ingreso",
+        "SALVAR CONTA": "GUARDAR",
+        "LANÇAR": "AÑADIR",
+        "SALVAR": "GUARDAR",
+        "Cancelar": "Cancelar",
+        "BioBit IA & Colar Texto": "BioBit IA y Pegar Texto",
+        "Chat": "Chat",
+        "Colar Mês/Texto": "Pegar Mes/Texto",
+        "Limpar": "Limpiar",
+        "Fechar": "Cerrar",
+        "Analisar gastos": "Analizar gastos",
+        "Sugestões de economia": "Consejos de ahorro",
+        "Resumo geral": "Resumen general",
+        "Pergunte sobre suas contas, parcelas ou saldo...": "Pregunta por tus cuentas, cuotas o saldo...",
+        "Enviar": "Enviar",
+        "Montar Lista": "Armar Lista",
+        "Lançar Tudo": "Añadir Todo",
+        "Monte para editar valor, +/- e mover parcelas.": "Arma la lista para editar monto, +/- y mover cuotas.",
+        "Detecta mês/ano, +receita, -despesa e monta total e saldo.": "Detecta mes/año, +ingreso, -gasto, total y saldo."
+      }
+    };
 
-    function collectAllTranslatables() {
-      const items = [];
+    let currentLang = "pt-BR";
+    let isTranslating = false;
+    const origNodeText = new WeakMap();
+    const origAttrMap = new WeakMap();
+    const dynamicCache = {};
+
+    function snapshotDom() {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
-          const parent = node.parentElement;
-          if (!parent) return NodeFilter.FILTER_REJECT;
-          if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) return NodeFilter.FILTER_REJECT;
-          if (parent.closest("#langSelect")) return NodeFilter.FILTER_REJECT;
-          const raw = node.nodeValue || "";
-          const trimmed = raw.trim();
-          if (!trimmed || /^[0-9.,+\-*/%=×÷⌫↵✕↑↓‹›≡]+$/.test(trimmed)) return NodeFilter.FILTER_REJECT;
+          const p = node.parentElement;
+          if (!p || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+          if (p.closest("#langSelect")) return NodeFilter.FILTER_REJECT;
+          const t = (node.nodeValue || "").trim();
+          if (!t || /^[0-9.,+\-*/%=×÷⌫↵✕↑↓‹›≡]+$/.test(t)) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });
-
+      const textNodes = [];
       let n;
       while ((n = walker.nextNode())) {
-        if (!textNodeOrig.has(n)) textNodeOrig.set(n, n.nodeValue);
-        const orig = textNodeOrig.get(n);
-        const trimmed = orig.trim();
-        if (trimmed) items.push({ type: "text", node: n, orig, trimmed });
+        if (!origNodeText.has(n)) origNodeText.set(n, n.nodeValue);
+        textNodes.push(n);
       }
 
+      const attrEls = [];
       document.querySelectorAll("input[placeholder], textarea[placeholder], [title]").forEach((el) => {
         if (el.closest("#langSelect")) return;
-        if (!attrOrig.has(el)) {
-          attrOrig.set(el, {
+        if (!origAttrMap.has(el)) {
+          origAttrMap.set(el, {
             placeholder: el.getAttribute("placeholder"),
             title: el.getAttribute("title")
           });
         }
-        const saved = attrOrig.get(el);
-        if (saved.placeholder && saved.placeholder.trim()) {
-          items.push({ type: "placeholder", el, orig: saved.placeholder, trimmed: saved.placeholder.trim() });
-        }
-        if (saved.title && saved.title.trim()) {
-          items.push({ type: "title", el, orig: saved.title, trimmed: saved.title.trim() });
+        attrEls.push(el);
+      });
+
+      return { textNodes, attrEls };
+    }
+
+    async function queryWorkerTranslation(texts, langCode) {
+      if (!texts.length) return {};
+      const outMap = {};
+      const dict = STATIC_DICT[langCode] || {};
+      const pending = [];
+
+      texts.forEach((txt) => {
+        if (dict[txt]) {
+          outMap[txt] = dict[txt];
+        } else if (dynamicCache[langCode + "::" + txt]) {
+          outMap[txt] = dynamicCache[langCode + "::" + txt];
+        } else {
+          pending.push(txt);
         }
       });
 
-      return items;
-    }
+      if (!pending.length) return outMap;
 
-    async function translateBatchWithWorker(uniqueTexts, targetLang) {
-      const langLabel = LANG_NAMES[targetLang] || targetLang;
-      const cacheKeyPrefix = targetLang + "::";
-      const missing = uniqueTexts.filter((t) => !(cacheKeyPrefix + t in translationCache));
-
-      if (missing.length > 0) {
-        try {
-          const res = await fetch(WORKER_AI_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              system: `Você é um tradutor preciso de interfaces de aplicativos financeiros e chats. Traduza cada string do array JSON para ${langLabel}. Mantenha números, valores monetários, símbolos (+, -, R$) e formatação. Retorne EXCLUSIVAMENTE um JSON válido no formato {"translations":["..."]} na exata mesma ordem do array recebido, sem markdown ou explicações.`,
-              prompt: JSON.stringify(missing),
-              text: JSON.stringify(missing)
-            })
-          });
-          const raw = await res.text();
-          let parsed = null;
-          try { parsed = JSON.parse(raw); } catch { parsed = null; }
-          const textOut =
-            (parsed && (parsed.text || parsed.response || parsed.output || parsed.result?.response)) ||
-            (typeof parsed?.result === "string" ? parsed.result : raw);
-
-          const jsonMatch = String(textOut || "").match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const obj = JSON.parse(jsonMatch[0]);
-            if (Array.isArray(obj.translations)) {
-              missing.forEach((src, idx) => {
-                if (typeof obj.translations[idx] === "string" && obj.translations[idx].trim()) {
-                  translationCache[cacheKeyPrefix + src] = obj.translations[idx];
-                }
-              });
-            }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      try {
+        const res = await fetch(WORKER_AI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            system: "Translate each item in the JSON array to " + (LANG_NAMES[langCode] || langCode) + ". Reply ONLY with JSON {\"translations\":[...]} matching array length.",
+            prompt: JSON.stringify(pending.slice(0, 25)),
+            text: JSON.stringify(pending.slice(0, 25))
+          })
+        });
+        const raw = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(raw); } catch { parsed = null; }
+        const str = (parsed && (parsed.text || parsed.response || parsed.output || parsed.result?.response)) || raw;
+        const match = String(str || "").match(/\{[\s\S]*\}/);
+        if (match) {
+          const obj = JSON.parse(match[0]);
+          if (Array.isArray(obj.translations)) {
+            pending.slice(0, 25).forEach((src, i) => {
+              const tr = obj.translations[i];
+              if (typeof tr === "string" && tr.trim()) {
+                dynamicCache[langCode + "::" + src] = tr.trim();
+                outMap[src] = tr.trim();
+              }
+            });
           }
-        } catch {}
-      }
-
-      for (const src of missing) {
-        if (!(cacheKeyPrefix + src in translationCache)) {
-          try {
-            const shortLang = targetLang.split("-")[0];
-            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(src)}&langpair=pt|${encodeURIComponent(shortLang)}`;
-            const r = await fetch(url);
-            const d = await r.json();
-            const tr = d?.responseData?.translatedText;
-            if (tr && !/MYMEMORY WARNING/i.test(tr)) {
-              translationCache[cacheKeyPrefix + src] = tr;
-            }
-          } catch {}
         }
+      } catch {
+      } finally {
+        clearTimeout(timer);
       }
+      return outMap;
     }
 
     async function translateAppUI(targetLang) {
+      if (isTranslating) return;
+      isTranslating = true;
       currentLang = targetLang || "pt-BR";
-      const items = collectAllTranslatables();
-
-      if (currentLang === "pt-BR") {
-        items.forEach((it) => {
-          if (it.type === "text") it.node.nodeValue = it.orig;
-          else if (it.type === "placeholder") it.el.setAttribute("placeholder", it.orig);
-          else if (it.type === "title") it.el.setAttribute("title", it.orig);
-        });
-        return;
-      }
-
-      const unique = [...new Set(items.map((i) => i.trimmed))];
-      await translateBatchWithWorker(unique, currentLang);
-      const cacheKeyPrefix = currentLang + "::";
-
-      items.forEach((it) => {
-        const translated = translationCache[cacheKeyPrefix + it.trimmed];
-        if (!translated) return;
-        if (it.type === "text") {
-          const leading = (it.orig.match(/^\s*/) || [""])[0];
-          const trailing = (it.orig.match(/\s*$/) || [""])[0];
-          it.node.nodeValue = leading + translated + trailing;
-        } else if (it.type === "placeholder") {
-          it.el.setAttribute("placeholder", translated);
-        } else if (it.type === "title") {
-          it.el.setAttribute("title", translated);
+      try {
+        const { textNodes, attrEls } = snapshotDom();
+        if (currentLang === "pt-BR") {
+          textNodes.forEach((n) => {
+            const orig = origNodeText.get(n);
+            if (typeof orig === "string") n.nodeValue = orig;
+          });
+          attrEls.forEach((el) => {
+            const saved = origAttrMap.get(el);
+            if (!saved) return;
+            if (saved.placeholder !== null) el.setAttribute("placeholder", saved.placeholder);
+            if (saved.title !== null) el.setAttribute("title", saved.title);
+          });
+          return;
         }
-      });
+
+        const unique = new Set();
+        textNodes.forEach((n) => {
+          const orig = origNodeText.get(n) || "";
+          const t = orig.trim();
+          if (t) unique.add(t);
+        });
+        attrEls.forEach((el) => {
+          const saved = origAttrMap.get(el);
+          if (!saved) return;
+          if (saved.placeholder && saved.placeholder.trim()) unique.add(saved.placeholder.trim());
+          if (saved.title && saved.title.trim()) unique.add(saved.title.trim());
+        });
+
+        const map = await queryWorkerTranslation([...unique], currentLang);
+
+        textNodes.forEach((n) => {
+          const orig = origNodeText.get(n) || "";
+          const t = orig.trim();
+          if (t && map[t]) {
+            const lead = (orig.match(/^\s*/) || [""])[0];
+            const trail = (orig.match(/\s*$/) || [""])[0];
+            n.nodeValue = lead + map[t] + trail;
+          }
+        });
+
+        attrEls.forEach((el) => {
+          const saved = origAttrMap.get(el);
+          if (!saved) return;
+          if (saved.placeholder && map[saved.placeholder.trim()]) {
+            el.setAttribute("placeholder", map[saved.placeholder.trim()]);
+          }
+          if (saved.title && map[saved.title.trim()]) {
+            el.setAttribute("title", map[saved.title.trim()]);
+          }
+        });
+      } finally {
+        isTranslating = false;
+      }
     }
 
     if (langSelect) {
       langSelect.onchange = async () => {
-        const chosen = langSelect.value;
         langSelect.disabled = true;
-        await translateAppUI(chosen);
-        langSelect.disabled = false;
+        try {
+          await translateAppUI(langSelect.value);
+        } finally {
+          langSelect.disabled = false;
+        }
       };
     }
 
@@ -1634,9 +1727,6 @@
 
       if (!editingId) {
         tapeFeed.scrollTop = tapeFeed.scrollHeight;
-      }
-      if (currentLang !== "pt-BR") {
-        translateAppUI(currentLang);
       }
     }
 
