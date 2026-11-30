@@ -46,7 +46,6 @@
       background: var(--tape-bg);
       overflow: hidden;
     }
-
     .topbar {
       flex-shrink: 0;
       display: flex;
@@ -102,7 +101,6 @@
       color: #fff;
       border-color: var(--accent);
     }
-
     .auth-box {
       padding: 16px;
       overflow-y: auto;
@@ -137,7 +135,6 @@
       background: var(--accent);
     }
     .auth-btn.sec { background: #475569; }
-
     .tape-view {
       display: flex;
       flex-direction: column;
@@ -146,7 +143,6 @@
       width: 100%;
       overflow: hidden;
     }
-
     .tape-area {
       flex: 1 1 auto;
       min-height: 0;
@@ -208,7 +204,6 @@
       cursor: pointer;
       padding: 2px 6px;
     }
-
     .tape-totals-box {
       margin-top: 10px;
       padding-top: 8px;
@@ -233,7 +228,6 @@
       padding-top: 4px;
       border-top: 1px dashed var(--border);
     }
-
     .ai-chat-panel {
       flex: 1 1 auto;
       min-height: 185px;
@@ -360,7 +354,6 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-
     .paste-box {
       flex: 1 1 auto;
       min-height: 0;
@@ -391,7 +384,6 @@
       font-size: 0.72rem;
       color: var(--muted);
     }
-
     .entry-bar {
       flex-shrink: 0;
       background: #fff;
@@ -429,7 +421,6 @@
       font-size: 0.84rem;
       flex-shrink: 0;
     }
-
     .toolbar-strip {
       flex-shrink: 0;
       display: flex;
@@ -465,7 +456,6 @@
       color: var(--text);
       text-align: right;
     }
-
     .keypad {
       flex-shrink: 0;
       display: grid;
@@ -745,7 +735,6 @@
 
       let activePeriod = defaultPeriod;
       const parsedItems = [];
-
       const incomeKeywords = /(salário|salario|receita|entrada|pagamento recebido|freela|venda|pix recebido|renda|bônus|bonus)/i;
 
       for (const chunk of chunks) {
@@ -895,7 +884,7 @@
 
     function buildFullFinancialData() {
       const currentPeriod = periods[periodIdx];
-      const periodItems = entries.filter((e) => !e.period || e.period === currentPeriod);
+      const periodItems = entries.filter((e) => !e.period || String(e.period).toLowerCase() === currentPeriod.toLowerCase());
       const sumExp = periodItems.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
       const sumInc = periodItems.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
       const bal = sumInc - sumExp;
