@@ -88,14 +88,19 @@
       flex-shrink: 0;
     }
     .small-pill {
-      font-size: 0.74rem;
-      padding: 5px 8px;
+      font-size: 0.75rem;
+      padding: 5px 9px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
+    }
+    .small-pill.ai-active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
     }
 
     .auth-box {
@@ -142,19 +147,21 @@
       overflow: hidden;
     }
 
-    .tape-area.compact {
-      flex: 0 0 115px;
-      max-height: 115px;
-    }
     .tape-area {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
       padding: 8px 12px 10px;
       font-variant-numeric: tabular-nums;
+      scroll-behavior: smooth;
+    }
+    .tape-area.compact {
+      flex: 0 0 110px;
+      max-height: 110px;
+      border-bottom: 1px solid var(--border);
     }
     .tape-section-label {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -201,11 +208,6 @@
       cursor: pointer;
       padding: 2px 6px;
     }
-    .mini-del:hover {
-      color: var(--expense);
-      border-color: #fecaca;
-      background: #fef2f2;
-    }
 
     .tape-totals-box {
       margin-top: 10px;
@@ -219,17 +221,137 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 700;
     }
     .tape-balance-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 800;
       padding-top: 4px;
       border-top: 1px dashed var(--border);
+    }
+
+    /* Chat estilo Gemini / ChatGPT / Pierre */
+    .ai-chat-panel {
+      flex: 1 1 auto;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      background: #f1f5f9;
+      border-top: 2px solid var(--accent);
+      overflow: hidden;
+    }
+    .ai-chat-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      background: #e6f4f1;
+      border-bottom: 1px solid #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .ai-chat-messages {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-bubble-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+    }
+    .chat-bubble-wrap.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .chat-bubble-wrap.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+    .chat-sender {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 2px;
+      padding: 0 4px;
+    }
+    .chat-bubble {
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chat-bubble.user {
+      background: var(--income);
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+    .chat-bubble.bot {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-bottom-left-radius: 3px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .ai-quick-chips {
+      flex-shrink: 0;
+      display: flex;
+      gap: 5px;
+      padding: 4px 8px;
+      overflow-x: auto;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    .chip-btn {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .ai-chat-input-row {
+      flex-shrink: 0;
+      display: flex;
+      gap: 6px;
+      padding: 6px 8px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+    .ai-chat-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      font-size: 0.86rem;
+    }
+    .ai-chat-send {
+      padding: 7px 13px;
+      border: none;
+      border-radius: 18px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .entry-bar {
@@ -242,7 +364,7 @@
       align-items: center;
     }
     .val-box {
-      width: 96px;
+      width: 92px;
       flex-shrink: 0;
       padding: 6px 8px;
       border: 1px solid var(--border);
@@ -266,70 +388,8 @@
       border-radius: 6px;
       background: #fff;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       flex-shrink: 0;
-    }
-
-    .drawer-panel {
-      flex-shrink: 0;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      padding: 6px 10px;
-    }
-    .drawer-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .drawer-input {
-      flex: 1;
-      min-width: 0;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.88rem;
-    }
-    .drawer-send {
-      padding: 6px 12px;
-      border: none;
-      border-radius: 6px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .ai-chat-log {
-      margin-top: 6px;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      max-height: 185px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ai-msg {
-      padding: 6px 8px;
-      border-radius: 7px;
-      font-size: 0.82rem;
-      line-height: 1.35;
-      white-space: pre-wrap;
-      max-width: 92%;
-    }
-    .ai-msg.user {
-      align-self: flex-end;
-      background: #dbeafe;
-      color: #0f172a;
-      font-weight: 500;
-    }
-    .ai-msg.bot {
-      align-self: flex-start;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      color: var(--text);
     }
 
     .toolbar-strip {
@@ -376,9 +436,9 @@
       border-top: 1px solid var(--border);
     }
     .key {
-      height: clamp(36px, 5.4vh, 46px);
+      height: clamp(34px, 5vh, 44px);
       border: 0.5px solid #cbd5e1;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 600;
       background: var(--key-num);
       color: var(--text);
@@ -409,7 +469,7 @@
         <div id="periodLabel" class="period-title">janeiro 2027</div>
       </div>
       <div class="topbar-right">
-        <button id="btnToggleAI" class="small-pill">IA</button>
+        <button id="btnToggleAI" class="small-pill">Chat IA</button>
         <button id="btnLogout" class="small-pill hidden">Sair</button>
       </div>
     </div>
@@ -431,6 +491,26 @@
     <div id="tapeView" class="tape-view hidden">
       <div id="tapeFeed" class="tape-area"></div>
 
+      <div id="aiDrawer" class="ai-chat-panel hidden">
+        <div class="ai-chat-header">
+          <span>Assistente Financeiro BioBit IA</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btnClearChat" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:2px 6px;font-size:0.7rem;cursor:pointer;">Limpar</button>
+            <button id="btnCloseAI" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:2px 6px;font-size:0.7rem;cursor:pointer;">Fechar</button>
+          </div>
+        </div>
+        <div id="aiChatLog" class="ai-chat-messages"></div>
+        <div class="ai-quick-chips">
+          <button class="chip-btn" data-q="Analise minhas contas e diga onde estou gastando mais.">Analisar gastos</button>
+          <button class="chip-btn" data-q="Como posso melhorar meu saldo neste mês com base nos meus lançamentos?">Sugestões de economia</button>
+          <button class="chip-btn" data-q="Qual é o resumo geral de todas as minhas parcelas e registros?">Resumo geral</button>
+        </div>
+        <div class="ai-chat-input-row">
+          <input id="aiPrompt" class="ai-chat-input" type="text" placeholder="Pergunte sobre suas contas, parcelas ou saldo..." />
+          <button id="btnSendAI" class="ai-chat-send">Enviar</button>
+        </div>
+      </div>
+
       <div id="labelBar" class="entry-bar">
         <input id="entryValInput" class="val-box" type="text" inputmode="decimal" placeholder="0,00" title="Valor da parcela" />
         <input id="entryDescInput" class="desc-box" type="text" placeholder="Descrição (ex: luz, net, salário)" title="Descrição" />
@@ -439,14 +519,6 @@
           <option value="+">+ Receita</option>
         </select>
         <button id="btnCancelEdit" class="small-pill hidden">Cancelar</button>
-      </div>
-
-      <div id="aiDrawer" class="drawer-panel hidden">
-        <div class="drawer-row">
-          <input id="aiPrompt" class="drawer-input" type="text" placeholder="Pergunte sobre parcelas, total ou saldo..." />
-          <button id="btnSendAI" class="drawer-send">Enviar</button>
-        </div>
-        <div id="aiOutput" class="ai-output hidden"></div>
       </div>
 
       <div class="toolbar-strip">
@@ -540,9 +612,15 @@
     let memK1 = 0;
     let memK2 = 0;
     let activeMem = "K1";
+    let aiHistory = [];
+    let autoAnalyzedPeriod = "";
 
     const authView = document.getElementById("authView");
     const tapeView = document.getElementById("tapeView");
+    const tapeFeed = document.getElementById("tapeFeed");
+    const aiDrawer = document.getElementById("aiDrawer");
+    const aiChatLog = document.getElementById("aiChatLog");
+    const btnToggleAI = document.getElementById("btnToggleAI");
     const btnLogout = document.getElementById("btnLogout");
     const authMsg = document.getElementById("authMsg");
     const liveDisplay = document.getElementById("liveDisplay");
@@ -602,92 +680,155 @@
 
     btnCancelEdit.onclick = clearEditState;
 
-    document.getElementById("btnMenuCycle").onclick = () => {
-      periodIdx = (periodIdx + 1) % periods.length;
-      periodLabel.textContent = periods[periodIdx];
-      clearEditState();
-      renderTape();
-    };
+    function appendChatMessage(role, text) {
+      const wrap = document.createElement("div");
+      wrap.className = "chat-bubble-wrap " + (role === "user" ? "user" : "bot");
 
-    let aiHistory = [];
-    let autoAnalyzedPeriod = "";
+      const sender = document.createElement("div");
+      sender.className = "chat-sender";
+      sender.textContent = role === "user" ? "Você" : "BioBit IA";
 
-    function appendChatBubble(role, text) {
-      const log = document.getElementById("aiChatLog");
-      const div = document.createElement("div");
-      div.className = "ai-msg " + (role === "user" ? "user" : "bot");
-      div.textContent = text;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
-      return div;
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble " + (role === "user" ? "user" : "bot");
+      bubble.textContent = text;
+
+      wrap.appendChild(sender);
+      wrap.appendChild(bubble);
+      aiChatLog.appendChild(wrap);
+      aiChatLog.scrollTop = aiChatLog.scrollHeight;
+      return bubble;
     }
 
-    function buildFinancialSnapshot() {
+    function buildFullFinancialData() {
       const currentPeriod = periods[periodIdx];
       const periodItems = entries.filter((e) => !e.period || e.period === currentPeriod);
       const sumExp = periodItems.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
       const sumInc = periodItems.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
       const bal = sumInc - sumExp;
-      const lines = periodItems.slice(-40).map((e) => `${e.sign === "+" ? "+" : "-"} ${fmtNum(e.amount)} ${e.title || "parcela"}`).join("\n");
+
+      const currentLines = periodItems.map((e) => `${e.sign === "+" ? "+" : "-"} R$ ${fmtNum(e.amount)} (${e.title || "parcela"})`).join("\n");
+
+      const allCount = entries.length;
+      const allExp = entries.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+      const allInc = entries.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+
       return {
         currentPeriod,
-        snapshot: `Período: ${currentPeriod}\nTotal Despesas: -${fmtNum(sumExp)}\nTotal Receitas: +${fmtNum(sumInc)}\nSaldo: ${bal >= 0 ? "+" : "-"}${fmtNum(Math.abs(bal))}\nParcelas/Lançamentos:\n${lines || "Nenhum lançamento"}`
+        periodItems,
+        sumExp,
+        sumInc,
+        bal,
+        contextText:
+          `DADOS REAIS DO APLICATIVO BIOBIT FINANCIAL NOTEPAD:\n` +
+          `Mês selecionado: ${currentPeriod}\n` +
+          `Total Despesas (${currentPeriod}): -R$ ${fmtNum(sumExp)}\n` +
+          `Total Receitas (${currentPeriod}): +R$ ${fmtNum(sumInc)}\n` +
+          `Saldo (${currentPeriod}): ${bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(bal))}\n` +
+          `Parcelas e registros do mês:\n${currentLines || "Nenhum registro neste mês."}\n\n` +
+          `Totais acumulados em todos os meses (${allCount} registros): Receitas +R$ ${fmtNum(allInc)} | Despesas -R$ ${fmtNum(allExp)}`
       };
     }
 
-    async function askFinancialChat(questionText, isAutoAnalysis = false) {
-      const { currentPeriod, snapshot } = buildFinancialSnapshot();
-      const prompt = questionText || "Faça uma análise das minhas finanças (despesas, receitas, parcelas e saldo) e dê sugestões práticas em tópicos curtos.";
+    async function sendChatQuestion(questionText, isInitialGreeting = false) {
+      const data = buildFullFinancialData();
+      const prompt = (questionText || "").trim() || "Faça uma análise completa das minhas contas, parcelas e saldo atual e me dê sugestões práticas.";
 
-      if (!isAutoAnalysis) {
-        appendChatBubble("user", prompt);
+      if (!isInitialGreeting) {
+        appendChatMessage("user", prompt);
       }
 
-      const thinkingBubble = appendChatBubble("bot", isAutoAnalysis ? "Analisando suas finanças..." : "Pensando...");
-      const recentTurns = aiHistory.slice(-6).map((m) => `${m.role === "user" ? "Usuário" : "IA"}: ${m.text}`).join("\n");
+      const botBubble = appendChatMessage("bot", "Analisando seus registros...");
+      const historyText = aiHistory.slice(-6).map((m) => `${m.role === "user" ? "Usuário" : "Assistente"}: ${m.text}`).join("\n");
 
       try {
-        const r = await fetch(WORKER_AI_URL, {
+        const res = await fetch(WORKER_AI_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: "Você é um assistente financeiro em formato de chat no BioBit Financial Notepad. Analise os números, responda perguntas do usuário e dê sugestões práticas e objetivas em português.",
-            text: `${snapshot}\n${recentTurns ? "\nConversa anterior:\n" + recentTurns + "\n" : ""}\nPergunta/Pedido: ${prompt}`
+            system: "Você é o consultor financeiro pessoal do aplicativo BioBit Financial Notepad, conversando em um chat estilo Gemini/ChatGPT. Responda sempre em português, baseando-se nos dados financeiros reais fornecidos do usuário, de forma clara, acolhedora e objetiva.",
+            text: `${data.contextText}\n${historyText ? "\nHistórico recente do chat:\n" + historyText + "\n" : ""}\nMensagem do usuário: ${prompt}`
           })
         });
-        const d = await r.json();
-        const rawReply =
-            (typeof d === "string" ? d : "") ||
-            d?.text ||
-            d?.response ||
-            d?.output ||
-            d?.message ||
-            d?.result?.response ||
-            (typeof d?.result === "string" ? d.result : "") ||
-            "";
-          const reply = !r.ok
-            ? (d?.error || ("Erro HTTP " + r.status))
-            : (rawReply.trim() || "A IA respondeu vazio. Verifique o modelo no Cloudflare Worker.");
-        thinkingBubble.textContent = reply;
-        if (r.ok) {
-          aiHistory.push({ role: "user", text: prompt }, { role: "assistant", text: reply });
-          if (isAutoAnalysis) autoAnalyzedPeriod = currentPeriod;
+
+        const rawBody = await res.text();
+        let parsed = null;
+        try {
+          parsed = JSON.parse(rawBody);
+        } catch {
+          parsed = null;
         }
-      } catch (e) {
-        thinkingBubble.textContent = "Erro de conexão com a IA: " + e.message;
+
+        const answer =
+          (parsed && (parsed.text || parsed.response || parsed.output || parsed.message || parsed.result?.response)) ||
+          (typeof parsed?.result === "string" ? parsed.result : "") ||
+          (!parsed && rawBody.trim() ? rawBody.trim() : "");
+
+        if (res.ok && answer && answer.trim()) {
+          botBubble.textContent = answer.trim();
+          aiHistory.push({ role: "user", text: prompt }, { role: "assistant", text: answer.trim() });
+          if (isInitialGreeting) autoAnalyzedPeriod = data.currentPeriod;
+        } else {
+          botBubble.textContent =
+            (parsed && parsed.error) ||
+            `Resumo de ${data.currentPeriod}: Despesas -R$ ${fmtNum(data.sumExp)}, Receitas +R$ ${fmtNum(data.sumInc)}, Saldo ${data.bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(data.bal))}.`;
+        }
+      } catch (err) {
+        botBubble.textContent = "Falha de conexão com o chat da IA: " + err.message;
       }
+      aiChatLog.scrollTop = aiChatLog.scrollHeight;
     }
 
-    document.getElementById("btnToggleAI").onclick = async () => {
-      const drawer = document.getElementById("aiDrawer");
-      drawer.classList.toggle("hidden");
-      document.getElementById("tapeFeed").classList.toggle("compact", !drawer.classList.contains("hidden"));
-      if (!drawer.classList.contains("hidden")) {
+    function setAIDrawerOpen(open) {
+      aiDrawer.classList.toggle("hidden", !open);
+      tapeFeed.classList.toggle("compact", open);
+      btnToggleAI.classList.toggle("ai-active", open);
+    }
+
+    btnToggleAI.onclick = async () => {
+      const willOpen = aiDrawer.classList.contains("hidden");
+      setAIDrawerOpen(willOpen);
+      if (willOpen) {
         const currentPeriod = periods[periodIdx];
-        if (autoAnalyzedPeriod !== currentPeriod || document.getElementById("aiChatLog").children.length === 0) {
-          await askFinancialChat("Faça uma análise rápida das minhas finanças atuais e dê sugestões práticas.", true);
+        if (autoAnalyzedPeriod !== currentPeriod || aiChatLog.children.length === 0) {
+          await sendChatQuestion("Olá! Analise minhas contas e parcelas deste mês e me dê sugestões práticas.", true);
         }
       }
+    };
+
+    document.getElementById("btnCloseAI").onclick = () => setAIDrawerOpen(false);
+
+    document.getElementById("btnClearChat").onclick = () => {
+      aiHistory = [];
+      autoAnalyzedPeriod = "";
+      aiChatLog.innerHTML = "";
+    };
+
+    document.querySelectorAll(".chip-btn").forEach((chip) => {
+      chip.onclick = async () => {
+        await sendChatQuestion(chip.dataset.q, false);
+      };
+    });
+
+    document.getElementById("btnSendAI").onclick = async () => {
+      const input = document.getElementById("aiPrompt");
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      await sendChatQuestion(q, false);
+    };
+
+    document.getElementById("aiPrompt").addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("btnSendAI").click();
+      }
+    });
+
+    document.getElementById("btnMenuCycle").onclick = () => {
+      periodIdx = (periodIdx + 1) % periods.length;
+      periodLabel.textContent = periods[periodIdx];
+      clearEditState();
+      renderTape();
     };
 
     document.getElementById("btnFocusDesc").onclick = () => {
@@ -749,18 +890,17 @@
     }
 
     function renderTape() {
-      const feed = document.getElementById("tapeFeed");
       const currentPeriod = periods[periodIdx];
       const periodItems = entries.filter((e) => !e.period || e.period === currentPeriod);
 
       let totalDespesas = 0;
       let totalReceitas = 0;
-      feed.innerHTML = "";
+      tapeFeed.innerHTML = "";
 
       const secLabel = document.createElement("div");
       secLabel.className = "tape-section-label";
       secLabel.textContent = "Parcelas (toque para editar valor ou descrição)";
-      feed.appendChild(secLabel);
+      tapeFeed.appendChild(secLabel);
 
       periodItems.forEach((item) => {
         const isIncome = item.sign === "+";
@@ -788,7 +928,7 @@
           await deleteDoc(doc(db, "users", currentUser.uid, "entries", item.id));
         };
 
-        feed.appendChild(row);
+        tapeFeed.appendChild(row);
       });
 
       const saldo = totalReceitas - totalDespesas;
@@ -808,10 +948,10 @@
           <span style="color:${saldo >= 0 ? "var(--income)" : "var(--expense)"}">${saldo >= 0 ? "+" : "-"}${fmtNum(Math.abs(saldo))}</span>
         </div>
       `;
-      feed.appendChild(totalsBox);
+      tapeFeed.appendChild(totalsBox);
 
       if (!editingId) {
-        feed.scrollTop = feed.scrollHeight;
+        tapeFeed.scrollTop = tapeFeed.scrollHeight;
       }
     }
 
@@ -877,13 +1017,6 @@
       }
       syncValueInputs();
     });
-
-    document.getElementById("btnSendAI").onclick = async () => {
-      const input = document.getElementById("aiPrompt");
-      const q = input.value.trim();
-      input.value = "";
-      await askFinancialChat(q, false);
-    };
   </script>
 </body>
 </html>
