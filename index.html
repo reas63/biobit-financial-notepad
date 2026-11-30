@@ -1557,25 +1557,55 @@
       return out;
     }
 
-    async function translateVisibleTapeLabels(langCode) {
-      const labels = [...document.querySelectorAll(".tape-label")];
-      if (!langCode || langCode === "pt-BR") {
-        labels.forEach((el) => {
-          if (el.dataset.origLabel) el.textContent = el.dataset.origLabel;
+    
+    function getTapeDescriptionElements() {
+      const found = new Set();
+      document.querySelectorAll("#tapeFeed .tape-label, .tape-row .tape-label").forEach((el) => found.add(el));
+      document.querySelectorAll("#tapeFeed .tape-row").forEach((row) => {
+        row.querySelectorAll("span, div, p, b, strong").forEach((el) => {
+          if (el.closest(".tape-actions")) return;
+          if (el.classList.contains("tape-sign") || el.classList.contains("tape-sign-btn") || el.classList.contains("tape-amount")) return;
+          if (el.children.length > 0) return;
+          const txt = (el.textContent || "").trim();
+          if (!txt) return;
+          if (/^[+\-*/%=×÷⌫↵✕↑↓‹›0-9.,\s]+$/.test(txt)) return;
+          found.add(el);
         });
-        return;
-      }
-      const missing = [];
-      labels.forEach((el) => {
-        if (!el.dataset.origLabel) el.dataset.origLabel = el.textContent || "";
-        const orig = el.dataset.origLabel.trim();
+      });
+      return [...found];
+    }
+
+    function applyImmediateTapeTranslations(langCode) {
+      const els = getTapeDescriptionElements();
+      els.forEach((el) => {
+        if (!el.dataset.origLabel) {
+          el.dataset.origLabel = (el.textContent || "").trim();
+        }
+        const orig = el.dataset.origLabel;
         if (!orig) return;
-        const instant = translateTapeLabelSync(orig, langCode);
-        if (instant !== orig) {
-          el.textContent = instant;
+        if (!langCode || langCode === "pt-BR") {
+          el.textContent = orig;
+          return;
+        }
+        const fast = translateTapeLabelSync(orig, langCode);
+        if (fast !== orig) {
+          el.textContent = fast;
         } else if (dynamicCache[langCode + "::" + orig]) {
           el.textContent = dynamicCache[langCode + "::" + orig];
-        } else {
+        }
+      });
+    }
+
+    async function translateVisibleTapeLabels(langCode) {
+      applyImmediateTapeTranslations(langCode);
+      if (!langCode || langCode === "pt-BR") return;
+      const labels = getTapeDescriptionElements();
+      const missing = [];
+      labels.forEach((el) => {
+        const orig = (el.dataset.origLabel || "").trim();
+        if (!orig) return;
+        const instant = translateTapeLabelSync(orig, langCode);
+        if (instant === orig && !dynamicCache[langCode + "::" + orig]) {
           missing.push(orig);
         }
       });
@@ -1901,6 +1931,7 @@
       });
 
       renderMonthHistory();
+      applyImmediateTapeTranslations(currentLang);
       const saldo = totalReceitas - totalDespesas;
       const totalsBox = document.createElement("div");
       totalsBox.className = "tape-totals-box";
