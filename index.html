@@ -1683,6 +1683,30 @@
       return translateChatTextFast(clean, langCode);
     }
 
+    
+    let chatObserverInstalled = false;
+    function installChatMutationTranslator() {
+      if (chatObserverInstalled) return;
+      const box = document.getElementById("aiChatLog");
+      if (!box || typeof MutationObserver === "undefined") return;
+      chatObserverInstalled = true;
+      const obs = new MutationObserver(() => {
+        const activeLang = (langSelect && langSelect.value) || currentLang;
+        if (!activeLang || activeLang === "pt-BR") return;
+        clearTimeout(window.__bioChatObsTimer);
+        window.__bioChatObsTimer = setTimeout(() => {
+          translateChatMessages(activeLang);
+        }, 120);
+      });
+      obs.observe(box, { childList: true, subtree: true, characterData: true });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", installChatMutationTranslator);
+    } else {
+      installChatMutationTranslator();
+    }
+
     async function translateChatMessages(langCode) {
       const nodes = getAllChatMessageNodes();
       if (!nodes.length) return;
@@ -1981,10 +2005,16 @@
         langSelect.disabled = true;
         try {
           currentLang = langSelect.value;
+          installChatMutationTranslator();
           await translateVisibleTapeLabels(currentLang);
           await translateAppUI(currentLang);
           await translateVisibleTapeLabels(currentLang);
           await translateChatMessages(currentLang);
+          setTimeout(() => {
+            if (currentLang && currentLang !== "pt-BR") {
+              translateChatMessages(currentLang);
+            }
+          }, 300);
         } finally {
           langSelect.disabled = false;
         }
