@@ -548,6 +548,25 @@
       flex-shrink: 0;
     }
 
+  .tape-sign-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .tape-sign-btn.plus { color: var(--income); background: #eff6ff; }
+    .tape-sign-btn.minus { color: var(--expense); background: #fef2f2; }
+    .tape-actions {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1294,16 +1313,49 @@
         const row = document.createElement("div");
         row.className = `tape-row${editingId === item.id ? " editing" : ""}`;
         row.innerHTML = `
-          <span class="tape-sign ${colorClass}">${signChar}</span>
+          <button type="button" class="tape-sign-btn ${isIncome ? "plus" : "minus"}" title="Mudar sinal + ou -">${signChar}</button>
           <span class="tape-amount ${colorClass}">${fmtNum(amt)}</span>
           <span class="tape-label">${item.title || "parcela"}</span>
-          <button class="mini-del" title="Apagar parcela">✕</button>
+          <div class="tape-actions">
+            <button type="button" class="mini-del btn-up" title="Mover para cima">↑</button>
+            <button type="button" class="mini-del btn-down" title="Mover para baixo">↓</button>
+            <button type="button" class="mini-del btn-rm" title="Apagar parcela">✕</button>
+          </div>
         `;
+
+        row.querySelector(".tape-sign-btn").onclick = async (ev) => {
+          ev.stopPropagation();
+          if (!currentUser) return;
+          const nextSign = isIncome ? "-" : "+";
+          await updateDoc(doc(db, "users", currentUser.uid, "entries", item.id), { sign: nextSign });
+        };
+
+        row.querySelector(".btn-up").onclick = async (ev) => {
+          ev.stopPropagation();
+          const idxInAll = entries.findIndex((x) => x.id === item.id);
+          if (idxInAll <= 0) return;
+          const prevItem = entries[idxInAll - 1];
+          const t1 = item.createdAt?.toMillis ? item.createdAt.toMillis() : Date.now();
+          const t2 = prevItem.createdAt?.toMillis ? prevItem.createdAt.toMillis() : t1 - 1000;
+          const newMillis = Math.min(t1, t2) - 500;
+          await updateDoc(doc(db, "users", currentUser.uid, "entries", item.id), { createdAt: new Date(newMillis) });
+        };
+
+        row.querySelector(".btn-down").onclick = async (ev) => {
+          ev.stopPropagation();
+          const idxInAll = entries.findIndex((x) => x.id === item.id);
+          if (idxInAll === -1 || idxInAll >= entries.length - 1) return;
+          const nextItem = entries[idxInAll + 1];
+          const t1 = item.createdAt?.toMillis ? item.createdAt.toMillis() : Date.now();
+          const t2 = nextItem.createdAt?.toMillis ? nextItem.createdAt.toMillis() : t1 + 1000;
+          const newMillis = Math.max(t1, t2) + 500;
+          await updateDoc(doc(db, "users", currentUser.uid, "entries", item.id), { createdAt: new Date(newMillis) });
+        };
 
         row.querySelector(".tape-amount").onclick = () => startEditEntry(item);
         row.querySelector(".tape-label").onclick = () => startEditEntry(item);
 
-        row.querySelector(".mini-del").onclick = async (ev) => {
+        row.querySelector(".btn-rm").onclick = async (ev) => {
           ev.stopPropagation();
           if (!currentUser) return;
           if (editingId === item.id) clearEditState();
