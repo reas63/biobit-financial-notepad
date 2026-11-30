@@ -1467,9 +1467,6 @@
       "en-US": {
         "empréstimo": "loan",
         "emprestimo": "loan",
-        "empréstimo caixa": "Caixa loan",
-        "empréstimo mercado pago": "Mercado Pago loan",
-        "empréstimo bradesco": "Bradesco loan",
         "agua": "water",
         "água": "water",
         "imposto": "tax",
@@ -1477,14 +1474,18 @@
         "salario": "salary",
         "luz": "power",
         "conta de luz": "power bill",
-        "internet": "internet"
+        "internet": "internet",
+        "parcela": "installment",
+        "aluguel": "rent",
+        "mercado": "grocery",
+        "farmácia": "pharmacy",
+        "farmacia": "pharmacy",
+        "cartão": "card",
+        "cartao": "card"
       },
       "es-ES": {
         "empréstimo": "préstamo",
         "emprestimo": "préstamo",
-        "empréstimo caixa": "préstamo Caixa",
-        "empréstimo mercado pago": "préstamo Mercado Pago",
-        "empréstimo bradesco": "préstamo Bradesco",
         "agua": "agua",
         "água": "agua",
         "imposto": "impuesto",
@@ -1492,7 +1493,14 @@
         "salario": "salario",
         "luz": "luz",
         "conta de luz": "recibo de luz",
-        "internet": "internet"
+        "internet": "internet",
+        "parcela": "cuota",
+        "aluguel": "alquiler",
+        "mercado": "mercado",
+        "farmácia": "farmacia",
+        "farmacia": "farmacia",
+        "cartão": "tarjeta",
+        "cartao": "tarjeta"
       },
       "fr-FR": {
         "empréstimo": "prêt",
@@ -1501,7 +1509,9 @@
         "água": "eau",
         "imposto": "impôt",
         "salário": "salaire",
-        "luz": "électricité"
+        "luz": "électricité",
+        "parcela": "versement",
+        "aluguel": "loyer"
       },
       "de-DE": {
         "empréstimo": "Darlehen",
@@ -1510,7 +1520,9 @@
         "água": "Wasser",
         "imposto": "Steuer",
         "salário": "Gehalt",
-        "luz": "Strom"
+        "luz": "Strom",
+        "parcela": "Rate",
+        "aluguel": "Miete"
       },
       "it-IT": {
         "empréstimo": "prestito",
@@ -1519,7 +1531,9 @@
         "água": "acqua",
         "imposto": "imposta",
         "salário": "stipendio",
-        "luz": "luce"
+        "luz": "luce",
+        "parcela": "rata",
+        "aluguel": "affitto"
       }
     };
 
@@ -1535,14 +1549,22 @@
       let out = clean;
       Object.keys(dict).sort((a, b) => b.length - a.length).forEach((ptKey) => {
         const re = new RegExp("\\b" + ptKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi");
-        out = out.replace(re, dict[ptKey]);
+        out = out.replace(re, (m) => {
+          const tr = dict[ptKey];
+          return m[0] === m[0].toUpperCase() ? tr.charAt(0).toUpperCase() + tr.slice(1) : tr;
+        });
       });
       return out;
     }
 
     async function translateVisibleTapeLabels(langCode) {
-      if (!langCode || langCode === "pt-BR") return;
       const labels = [...document.querySelectorAll(".tape-label")];
+      if (!langCode || langCode === "pt-BR") {
+        labels.forEach((el) => {
+          if (el.dataset.origLabel) el.textContent = el.dataset.origLabel;
+        });
+        return;
+      }
       const missing = [];
       labels.forEach((el) => {
         if (!el.dataset.origLabel) el.dataset.origLabel = el.textContent || "";
@@ -1551,7 +1573,9 @@
         const instant = translateTapeLabelSync(orig, langCode);
         if (instant !== orig) {
           el.textContent = instant;
-        } else if (!dynamicCache[langCode + "::" + orig] && !/^[a-z0-9\s._-]+$/i.test(orig)) {
+        } else if (dynamicCache[langCode + "::" + orig]) {
+          el.textContent = dynamicCache[langCode + "::" + orig];
+        } else {
           missing.push(orig);
         }
       });
@@ -1756,7 +1780,10 @@
       langSelect.onchange = async () => {
         langSelect.disabled = true;
         try {
-          await translateAppUI(langSelect.value);
+          currentLang = langSelect.value;
+          await translateVisibleTapeLabels(currentLang);
+          await translateAppUI(currentLang);
+          await translateVisibleTapeLabels(currentLang);
         } finally {
           langSelect.disabled = false;
         }
@@ -1823,7 +1850,7 @@
         row.innerHTML = `
           <button type="button" class="tape-sign-btn ${isIncome ? "plus" : "minus"}" title="Mudar sinal + ou -">${signChar}</button>
           <span class="tape-amount ${colorClass}">${fmtNum(amt)}</span>
-          <span class="tape-label">${translateTapeLabelSync(item.title || "parcela", currentLang)}</span>
+          <span class="tape-label" data-orig-label="${String(item.title || "parcela").replace(/"/g, "&quot;")}">${translateTapeLabelSync(item.title || "parcela", currentLang)}</span>
           <div class="tape-actions">
             <button type="button" class="mini-del btn-up" title="Mover para cima">↑</button>
             <button type="button" class="mini-del btn-down" title="Mover para baixo">↓</button>
