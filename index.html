@@ -567,6 +567,44 @@
       align-items: center;
       flex-shrink: 0;
     }
+  .history-strip {
+      flex-shrink: 0;
+      display: flex;
+      gap: 6px;
+      padding: 6px 10px;
+      overflow-x: auto;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-chip {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      min-width: 104px;
+      text-align: left;
+    }
+    .history-chip.active {
+      border-color: var(--accent);
+      background: #e6f4f1;
+    }
+    .history-month {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .history-bal {
+      font-size: 0.84rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .history-bal.pos { color: var(--income); }
+    .history-bal.neg { color: var(--expense); }
   </style>
 </head>
 <body>
@@ -597,6 +635,7 @@
     </div>
 
     <div id="tapeView" class="tape-view hidden">
+      <div id="monthHistoryStrip" class="history-strip"></div>
       <div id="tapeFeed" class="tape-area"></div>
 
       <div id="aiDrawer" class="ai-chat-panel hidden">
@@ -1289,6 +1328,41 @@
       });
     }
 
+
+    function renderMonthHistory() {
+      const strip = document.getElementById("monthHistoryStrip");
+      if (!strip) return;
+      const currentPeriod = periods[periodIdx];
+      strip.innerHTML = "";
+
+      periods.forEach((p, idx) => {
+        const items = entries.filter((e) => !e.period || String(e.period).toLowerCase() === String(p).toLowerCase());
+        const exp = items.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+        const inc = items.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
+        const bal = inc - exp;
+
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "history-chip" + (idx === periodIdx ? " active" : "");
+        chip.innerHTML = `
+          <span class="history-month">${p}</span>
+          <span class="history-bal ${bal >= 0 ? "pos" : "neg"}">${bal >= 0 ? "+" : "-"}${fmtNum(Math.abs(bal))}</span>
+        `;
+        chip.onclick = () => {
+          periodIdx = idx;
+          periodLabel.textContent = periods[periodIdx];
+          clearEditState();
+          renderTape();
+        };
+        strip.appendChild(chip);
+      });
+
+      const activeChip = strip.querySelector(".history-chip.active");
+      if (activeChip) {
+        activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }
+    
     function renderTape() {
       const currentPeriod = periods[periodIdx];
       periodLabel.textContent = currentPeriod;
@@ -1365,6 +1439,7 @@
         tapeFeed.appendChild(row);
       });
 
+      renderMonthHistory();
       const saldo = totalReceitas - totalDespesas;
       const totalsBox = document.createElement("div");
       totalsBox.className = "tape-totals-box";
