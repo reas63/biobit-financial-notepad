@@ -1209,7 +1209,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: `Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE no idioma ${LANG_NAMES[(langSelect && langSelect.value) || currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
+            system: `Você é o consultor financeiro do BioBit Financial Notepad. Regras obrigatórias: o BioBit Financial Notepad é um aplicativo gratuito de controle financeiro pessoal, fita de cálculo e parcelas (NÃO existem planos pagos, assinaturas de $99/$199/$299 nem análise biométrica). Responda APENAS com base nas contas, parcelas, receitas, despesas e saldo do usuário. Seja direto e útil. Responda SEMPRE no idioma ${LANG_NAMES[(langSelect && langSelect.value) || currentLang] || "Portugues"}, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.`,
             prompt,
             text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
