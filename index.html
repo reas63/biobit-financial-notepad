@@ -156,8 +156,8 @@
       scroll-behavior: smooth;
     }
     .tape-area.compact {
-      flex: 0 0 110px;
-      max-height: 110px;
+      flex: 0 0 105px;
+      max-height: 105px;
       border-bottom: 1px solid var(--border);
     }
     .tape-section-label {
@@ -234,10 +234,9 @@
       border-top: 1px dashed var(--border);
     }
 
-    /* Chat estilo Gemini / ChatGPT / Pierre */
     .ai-chat-panel {
       flex: 1 1 auto;
-      min-height: 170px;
+      min-height: 185px;
       display: flex;
       flex-direction: column;
       background: #f1f5f9;
@@ -255,6 +254,21 @@
       font-size: 0.78rem;
       font-weight: 700;
       color: var(--accent);
+      gap: 6px;
+    }
+    .mode-switch-btn {
+      background: #fff;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-switch-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
     .ai-chat-messages {
       flex: 1 1 auto;
@@ -270,14 +284,8 @@
       flex-direction: column;
       max-width: 88%;
     }
-    .chat-bubble-wrap.user {
-      align-self: flex-end;
-      align-items: flex-end;
-    }
-    .chat-bubble-wrap.bot {
-      align-self: flex-start;
-      align-items: flex-start;
-    }
+    .chat-bubble-wrap.user { align-self: flex-end; align-items: flex-end; }
+    .chat-bubble-wrap.bot { align-self: flex-start; align-items: flex-start; }
     .chat-sender {
       font-size: 0.68rem;
       font-weight: 700;
@@ -303,7 +311,6 @@
       color: var(--text);
       border: 1px solid #cbd5e1;
       border-bottom-left-radius: 3px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     }
     .ai-quick-chips {
       flex-shrink: 0;
@@ -352,6 +359,37 @@
       font-size: 0.82rem;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    .paste-box {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      gap: 6px;
+      background: #f8fafc;
+    }
+    .paste-textarea {
+      flex: 1 1 auto;
+      min-height: 76px;
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.84rem;
+      resize: none;
+      background: #fff;
+    }
+    .paste-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .paste-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
     }
 
     .entry-bar {
@@ -493,21 +531,34 @@
 
       <div id="aiDrawer" class="ai-chat-panel hidden">
         <div class="ai-chat-header">
-          <span>Assistente Financeiro BioBit IA</span>
-          <div style="display:flex;gap:6px;">
+          <span>BioBit IA &amp; Colar Texto</span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button id="btnTabChat" class="mode-switch-btn active">Chat</button>
+            <button id="btnTabPaste" class="mode-switch-btn">Colar Mês/Texto</button>
             <button id="btnClearChat" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:2px 6px;font-size:0.7rem;cursor:pointer;">Limpar</button>
             <button id="btnCloseAI" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:2px 6px;font-size:0.7rem;cursor:pointer;">Fechar</button>
           </div>
         </div>
-        <div id="aiChatLog" class="ai-chat-messages"></div>
-        <div class="ai-quick-chips">
-          <button class="chip-btn" data-q="Analise minhas contas e diga onde estou gastando mais.">Analisar gastos</button>
-          <button class="chip-btn" data-q="Como posso melhorar meu saldo neste mês com base nos meus lançamentos?">Sugestões de economia</button>
-          <button class="chip-btn" data-q="Qual é o resumo geral de todas as minhas parcelas e registros?">Resumo geral</button>
+
+        <div id="chatSubView" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0;">
+          <div id="aiChatLog" class="ai-chat-messages"></div>
+          <div class="ai-quick-chips">
+            <button class="chip-btn" data-q="Analise minhas contas e diga onde estou gastando mais.">Analisar gastos</button>
+            <button class="chip-btn" data-q="Como posso melhorar meu saldo neste mês com base nos meus lançamentos?">Sugestões de economia</button>
+            <button class="chip-btn" data-q="Qual é o resumo geral de todas as minhas parcelas e registros?">Resumo geral</button>
+          </div>
+          <div class="ai-chat-input-row">
+            <input id="aiPrompt" class="ai-chat-input" type="text" placeholder="Pergunte sobre suas contas, parcelas ou saldo..." />
+            <button id="btnSendAI" class="ai-chat-send">Enviar</button>
+          </div>
         </div>
-        <div class="ai-chat-input-row">
-          <input id="aiPrompt" class="ai-chat-input" type="text" placeholder="Pergunte sobre suas contas, parcelas ou saldo..." />
-          <button id="btnSendAI" class="ai-chat-send">Enviar</button>
+
+        <div id="pasteSubView" class="paste-box hidden">
+          <textarea id="rawNotesInput" class="paste-textarea" placeholder="Cole aqui seu bloco de notas de qualquer mês/ano. Ex:&#10;Março 2027&#10;salário 2200&#10;luz 190, internet 110, parcela 1/5 celular 320"></textarea>
+          <div class="paste-actions">
+            <span class="paste-hint">Detecta mês/ano, +receita, -despesa e monta total e saldo.</span>
+            <button id="btnParseNotes" class="ai-chat-send">Armar e Lançar</button>
+          </div>
         </div>
       </div>
 
@@ -602,7 +653,13 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const periods = ["janeiro 2027", "fevereiro 2027", "março 2027", "abril 2027"];
+    const basePeriods = [
+      "janeiro 2027", "fevereiro 2027", "março 2027", "abril 2027",
+      "maio 2027", "junho 2027", "julho 2027", "agosto 2027",
+      "setembro 2027", "outubro 2027", "novembro 2027", "dezembro 2027",
+      "janeiro 2028", "fevereiro 2028", "março 2028"
+    ];
+    let periods = [...basePeriods];
     let periodIdx = 0;
     let currentUser = null;
     let unsubscribe = null;
@@ -620,6 +677,10 @@
     const tapeFeed = document.getElementById("tapeFeed");
     const aiDrawer = document.getElementById("aiDrawer");
     const aiChatLog = document.getElementById("aiChatLog");
+    const chatSubView = document.getElementById("chatSubView");
+    const pasteSubView = document.getElementById("pasteSubView");
+    const btnTabChat = document.getElementById("btnTabChat");
+    const btnTabPaste = document.getElementById("btnTabPaste");
     const btnToggleAI = document.getElementById("btnToggleAI");
     const btnLogout = document.getElementById("btnLogout");
     const authMsg = document.getElementById("authMsg");
@@ -633,6 +694,96 @@
 
     function fmtNum(n) {
       return Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function ensurePeriod(periodName) {
+      const clean = (periodName || "").trim().toLowerCase();
+      if (!clean) return periods[periodIdx];
+      let idx = periods.findIndex((p) => p.toLowerCase() === clean);
+      if (idx === -1) {
+        periods.push(clean);
+        idx = periods.length - 1;
+      }
+      periodIdx = idx;
+      periodLabel.textContent = periods[periodIdx];
+      return periods[periodIdx];
+    }
+
+    function parseNumberToken(rawStr) {
+      const s = String(rawStr || "").replace(/r\$/gi, "").trim();
+      if (!s) return NaN;
+      if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) {
+        return Number(s.replace(/\./g, "").replace(",", "."));
+      }
+      if (/^\d+,\d{1,2}$/.test(s)) {
+        return Number(s.replace(",", "."));
+      }
+      return Number(s.replace(",", "."));
+    }
+
+    function detectPeriodFromLine(line, fallbackPeriod) {
+      const months = [
+        "janeiro", "fevereiro", "março", "marco", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+      ];
+      const lower = line.toLowerCase();
+      const foundMonth = months.find((m) => new RegExp("\\b" + m + "\\b", "i").test(lower));
+      const foundYear = lower.match(/\b(202\d|203\d)\b/);
+      if (foundMonth) {
+        const normMonth = foundMonth === "marco" ? "março" : foundMonth;
+        const year = foundYear ? foundYear[1] : (fallbackPeriod.match(/\b(202\d|203\d)\b/)?.[1] || "2027");
+        return `${normMonth} ${year}`;
+      }
+      return fallbackPeriod;
+    }
+
+    function parsePastedNotes(rawText, defaultPeriod) {
+      const chunks = String(rawText || "")
+        .split(/\r?\n|;+/)
+        .map((c) => c.trim())
+        .filter(Boolean);
+
+      let activePeriod = defaultPeriod;
+      const parsedItems = [];
+
+      const incomeKeywords = /(salário|salario|receita|entrada|pagamento recebido|freela|venda|pix recebido|renda|bônus|bonus)/i;
+
+      for (const chunk of chunks) {
+        const candidatePeriod = detectPeriodFromLine(chunk, activePeriod);
+        const hasNumber = /\d+(?:[.,]\d+)?/.test(chunk);
+        if (!hasNumber && candidatePeriod !== activePeriod) {
+          activePeriod = candidatePeriod;
+          continue;
+        }
+        if (candidatePeriod !== activePeriod) {
+          activePeriod = candidatePeriod;
+        }
+
+        const numMatches = [...chunk.matchAll(/(?:r\$\s*)?([+-]?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|[+-]?\d+(?:[.,]\d{1,2})?)/gi)];
+        if (!numMatches.length) continue;
+
+        const chosen = numMatches[numMatches.length - 1];
+        const amount = Math.abs(parseNumberToken(chosen[1]));
+        if (!Number.isFinite(amount) || amount <= 0) continue;
+
+        let desc = chunk
+          .replace(chosen[0], " ")
+          .replace(/^[+\-•*]+\s*/, "")
+          .replace(/\b(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/gi, " ")
+          .replace(/\b(202\d|203\d)\b/g, " ")
+          .replace(/\s+/g, " ")
+          .trim() || "lançamento";
+
+        const isPlus = /^\s*\+/.test(chunk) || incomeKeywords.test(chunk);
+        parsedItems.push({
+          period: activePeriod,
+          sign: isPlus ? "+" : "-",
+          amount,
+          title: desc
+        });
+      }
+
+      return parsedItems;
     }
 
     function evalExpr(raw) {
@@ -680,6 +831,49 @@
 
     btnCancelEdit.onclick = clearEditState;
 
+    function switchSubTab(mode) {
+      const isPaste = mode === "paste";
+      chatSubView.classList.toggle("hidden", isPaste);
+      pasteSubView.classList.toggle("hidden", !isPaste);
+      btnTabChat.classList.toggle("active", !isPaste);
+      btnTabPaste.classList.toggle("active", isPaste);
+    }
+
+    btnTabChat.onclick = () => switchSubTab("chat");
+    btnTabPaste.onclick = () => switchSubTab("paste");
+
+    document.getElementById("btnParseNotes").onclick = async () => {
+      if (!currentUser) return;
+      const raw = document.getElementById("rawNotesInput").value;
+      const items = parsePastedNotes(raw, periods[periodIdx]);
+      if (!items.length) {
+        switchSubTab("chat");
+        appendChatMessage("bot", "Não encontrei valores com descrição no texto colado. Ex.: 'março 2027: luz 180, salário 2000'.");
+        return;
+      }
+
+      let lastPeriod = periods[periodIdx];
+      for (const it of items) {
+        lastPeriod = ensurePeriod(it.period);
+        await addDoc(collection(db, "users", currentUser.uid, "entries"), {
+          period: lastPeriod,
+          sign: it.sign,
+          amount: it.amount,
+          title: it.title,
+          createdAt: serverTimestamp()
+        });
+      }
+
+      document.getElementById("rawNotesInput").value = "";
+      switchSubTab("chat");
+      renderTape();
+      appendChatMessage(
+        "bot",
+        `Interpretei e lancei ${items.length} item(ns) em ${lastPeriod}:\n` +
+        items.map((x) => `${x.sign} R$ ${fmtNum(x.amount)} — ${x.title} (${x.period})`).join("\n")
+      );
+    };
+
     function appendChatMessage(role, text) {
       const wrap = document.createElement("div");
       wrap.className = "chat-bubble-wrap " + (role === "user" ? "user" : "bot");
@@ -707,7 +901,6 @@
       const bal = sumInc - sumExp;
 
       const currentLines = periodItems.map((e) => `${e.sign === "+" ? "+" : "-"} R$ ${fmtNum(e.amount)} (${e.title || "parcela"})`).join("\n");
-
       const allCount = entries.length;
       const allExp = entries.filter((e) => e.sign !== "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
       const allInc = entries.filter((e) => e.sign === "+").reduce((a, b) => a + Math.abs(Number(b.amount || 0)), 0);
@@ -719,19 +912,46 @@
         sumInc,
         bal,
         contextText:
-          `DADOS REAIS DO APLICATIVO BIOBIT FINANCIAL NOTEPAD:\n` +
-          `Mês selecionado: ${currentPeriod}\n` +
+          `DADOS REAIS DO BIOBIT FINANCIAL NOTEPAD:\n` +
+          `Período selecionado: ${currentPeriod}\n` +
           `Total Despesas (${currentPeriod}): -R$ ${fmtNum(sumExp)}\n` +
           `Total Receitas (${currentPeriod}): +R$ ${fmtNum(sumInc)}\n` +
           `Saldo (${currentPeriod}): ${bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(bal))}\n` +
-          `Parcelas e registros do mês:\n${currentLines || "Nenhum registro neste mês."}\n\n` +
-          `Totais acumulados em todos os meses (${allCount} registros): Receitas +R$ ${fmtNum(allInc)} | Despesas -R$ ${fmtNum(allExp)}`
+          `Parcelas/Registros do período:\n${currentLines || "Nenhum registro neste período."}\n\n` +
+          `Acumulado geral (${allCount} registros): Receitas +R$ ${fmtNum(allInc)} | Despesas -R$ ${fmtNum(allExp)}`
       };
+    }
+
+    function buildSmartFallback(data, prompt) {
+      const { currentPeriod, periodItems, sumExp, sumInc, bal } = data;
+      if (!periodItems.length) {
+        return `Em ${currentPeriod} ainda não há parcelas lançadas. Use o valor, descrição e botão LANÇAR ou abra 'Colar Mês/Texto' para importar suas anotações.`;
+      }
+
+      const expenses = periodItems
+        .filter((e) => e.sign !== "+")
+        .map((e) => ({ title: e.title || "despesa", amt: Math.abs(Number(e.amount || 0)) }))
+        .sort((a, b) => b.amt - a.amt);
+
+      const topExp = expenses[0];
+      const q = prompt.toLowerCase();
+      const resumo = `📊 ${currentPeriod}\n• Despesas: -R$ ${fmtNum(sumExp)}\n• Receitas: +R$ ${fmtNum(sumInc)}\n• Saldo: ${bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(bal))}`;
+
+      if (q.includes("gast") || q.includes("maior") || q.includes("parcela")) {
+        return `${resumo}\n\n🔎 Itens de saída:\n` +
+          expenses.map((e, i) => `${i + 1}. ${e.title}: R$ ${fmtNum(e.amt)}`).join("\n") +
+          (topExp ? `\n\n💡 Maior saída: ${topExp.title} (R$ ${fmtNum(topExp.amt)}).` : "");
+      }
+
+      return `${resumo}\n\n💡 Sugestão: ` +
+        (topExp
+          ? `Seu maior item em ${currentPeriod} é "${topExp.title}" (R$ ${fmtNum(topExp.amt)}). Com saldo de ${bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(bal))}, avalie reduzir ou parcelar com calma.`
+          : "Mantenha os lançamentos atualizados para acompanhar o saldo real.");
     }
 
     async function sendChatQuestion(questionText, isInitialGreeting = false) {
       const data = buildFullFinancialData();
-      const prompt = (questionText || "").trim() || "Faça uma análise completa das minhas contas, parcelas e saldo atual e me dê sugestões práticas.";
+      const prompt = (questionText || "").trim() || "Faça uma análise completa das minhas contas, parcelas e saldo atual e dê sugestões práticas.";
 
       if (!isInitialGreeting) {
         appendChatMessage("user", prompt);
@@ -745,18 +965,15 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: "Você é o consultor financeiro pessoal do aplicativo BioBit Financial Notepad, conversando em um chat estilo Gemini/ChatGPT. Responda sempre em português, baseando-se nos dados financeiros reais fornecidos do usuário, de forma clara, acolhedora e objetiva.",
-            text: `${data.contextText}\n${historyText ? "\nHistórico recente do chat:\n" + historyText + "\n" : ""}\nMensagem do usuário: ${prompt}`
+            system: "Você é o consultor financeiro do BioBit Financial Notepad. Responda SEMPRE em português, citando os valores, parcelas e descrições reais do usuário e dando respostas diretas e úteis.",
+            prompt,
+            text: `${data.contextText}\n${historyText ? "\nHistórico recente:\n" + historyText + "\n" : ""}\nPergunta do usuário: ${prompt}`
           })
         });
 
         const rawBody = await res.text();
         let parsed = null;
-        try {
-          parsed = JSON.parse(rawBody);
-        } catch {
-          parsed = null;
-        }
+        try { parsed = JSON.parse(rawBody); } catch { parsed = null; }
 
         const answer =
           (parsed && (parsed.text || parsed.response || parsed.output || parsed.message || parsed.result?.response)) ||
@@ -768,12 +985,10 @@
           aiHistory.push({ role: "user", text: prompt }, { role: "assistant", text: answer.trim() });
           if (isInitialGreeting) autoAnalyzedPeriod = data.currentPeriod;
         } else {
-          botBubble.textContent =
-            (parsed && parsed.error) ||
-            `Resumo de ${data.currentPeriod}: Despesas -R$ ${fmtNum(data.sumExp)}, Receitas +R$ ${fmtNum(data.sumInc)}, Saldo ${data.bal >= 0 ? "+" : "-"}R$ ${fmtNum(Math.abs(data.bal))}.`;
+          botBubble.textContent = buildSmartFallback(data, prompt);
         }
-      } catch (err) {
-        botBubble.textContent = "Falha de conexão com o chat da IA: " + err.message;
+      } catch {
+        botBubble.textContent = buildSmartFallback(data, prompt);
       }
       aiChatLog.scrollTop = aiChatLog.scrollHeight;
     }
@@ -788,9 +1003,10 @@
       const willOpen = aiDrawer.classList.contains("hidden");
       setAIDrawerOpen(willOpen);
       if (willOpen) {
+        switchSubTab("chat");
         const currentPeriod = periods[periodIdx];
         if (autoAnalyzedPeriod !== currentPeriod || aiChatLog.children.length === 0) {
-          await sendChatQuestion("Olá! Analise minhas contas e parcelas deste mês e me dê sugestões práticas.", true);
+          await sendChatQuestion("Analise minhas contas e parcelas deste mês e me dê sugestões práticas.", true);
         }
       }
     };
@@ -884,14 +1100,21 @@
       const q = query(collection(db, "users", uid, "entries"), orderBy("createdAt", "asc"));
       unsubscribe = onSnapshot(q, (snap) => {
         entries = [];
-        snap.forEach((d) => entries.push({ id: d.id, ...d.data() }));
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data.period && !periods.some((p) => p.toLowerCase() === String(data.period).toLowerCase())) {
+            periods.push(String(data.period).toLowerCase());
+          }
+          entries.push({ id: d.id, ...data });
+        });
         renderTape();
       });
     }
 
     function renderTape() {
       const currentPeriod = periods[periodIdx];
-      const periodItems = entries.filter((e) => !e.period || e.period === currentPeriod);
+      periodLabel.textContent = currentPeriod;
+      const periodItems = entries.filter((e) => !e.period || String(e.period).toLowerCase() === currentPeriod.toLowerCase());
 
       let totalDespesas = 0;
       let totalReceitas = 0;
