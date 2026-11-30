@@ -1558,6 +1558,53 @@
     }
 
     
+    
+    function getChatBubbleElements() {
+      const box = document.getElementById("aiChatLog");
+      if (!box) return [];
+      const bubbles = [...box.querySelectorAll(".chat-bubble, .message, .msg, .ai-msg, .user-msg")];
+      if (bubbles.length) return bubbles;
+      return [...box.children].filter((el) => (el.textContent || "").trim().length > 0);
+    }
+
+    async function translateChatMessages(langCode) {
+      const bubbles = getChatBubbleElements();
+      if (!bubbles.length) return;
+
+      if (!langCode || langCode === "pt-BR") {
+        bubbles.forEach((b) => {
+          if (b.dataset.origChat) b.textContent = b.dataset.origChat;
+        });
+        return;
+      }
+
+      const toTranslate = [];
+      bubbles.forEach((b) => {
+        if (!b.dataset.origChat) {
+          b.dataset.origChat = (b.textContent || "").trim();
+        }
+        const orig = b.dataset.origChat;
+        if (!orig) return;
+        const cached = dynamicCache[langCode + "::" + orig] || (STATIC_DICT[langCode] && STATIC_DICT[langCode][orig]);
+        if (cached) {
+          b.textContent = cached;
+        } else {
+          toTranslate.push(orig);
+        }
+      });
+
+      const unique = [...new Set(toTranslate)];
+      if (unique.length) {
+        const map = await queryWorkerTranslation(unique, langCode);
+        bubbles.forEach((b) => {
+          const orig = (b.dataset.origChat || "").trim();
+          if (orig && map[orig]) {
+            b.textContent = map[orig];
+          }
+        });
+      }
+    }
+
     function getTapeDescriptionElements() {
       const found = new Set();
       document.querySelectorAll("#tapeFeed .tape-label, .tape-row .tape-label").forEach((el) => found.add(el));
@@ -1814,6 +1861,7 @@
           await translateVisibleTapeLabels(currentLang);
           await translateAppUI(currentLang);
           await translateVisibleTapeLabels(currentLang);
+          await translateChatMessages(currentLang);
         } finally {
           langSelect.disabled = false;
         }
