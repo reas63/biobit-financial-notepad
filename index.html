@@ -605,6 +605,16 @@
     }
     .history-bal.pos { color: var(--income); }
     .history-bal.neg { color: var(--expense); }
+  .lang-select {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -615,6 +625,14 @@
         <div id="periodLabel" class="period-title">janeiro 2027</div>
       </div>
       <div class="topbar-right">
+        <select id="langSelect" class="lang-select" title="Idioma do app">
+          <option value="pt-BR">PT</option>
+          <option value="en-US">EN</option>
+          <option value="es-ES">ES</option>
+          <option value="fr-FR">FR</option>
+          <option value="de-DE">DE</option>
+          <option value="it-IT">IT</option>
+        </select>
         <button id="btnToggleAI" class="small-pill">Chat IA</button>
         <button id="btnLogout" class="small-pill hidden">Sair</button>
       </div>
@@ -1329,6 +1347,77 @@
     }
 
 
+
+    const langSelect = document.getElementById("langSelect");
+    const origTexts = new Map();
+
+    function captureTranslatableNodes() {
+      const selectors = [
+        ".auth-card h2", ".auth-card p", "#btnLogin", "#btnRegister",
+        "#btnToggleAI", "#btnLogout", "#btnSaveAccount", "#btnCancelEdit",
+        ".tape-section-label", "#btnTabChat", "#btnTabPaste", "#btnClearChat",
+        "#btnCloseAI", ".chip-btn", "#btnSendAI", "#btnBuildDraft", "#btnParseNotes",
+        ".paste-hint", "#btnLaunchKey"
+      ];
+      selectors.forEach((sel) => {
+        document.querySelectorAll(sel).forEach((el) => {
+          if (!origTexts.has(el)) origTexts.set(el, el.textContent);
+        });
+      });
+      const placeholders = [
+        ["#emailInput", "placeholder"],
+        ["#passInput", "placeholder"],
+        ["#entryValInput", "placeholder"],
+        ["#entryDescInput", "placeholder"],
+        ["#aiPrompt", "placeholder"],
+        ["#rawNotesInput", "placeholder"]
+      ];
+      placeholders.forEach(([sel, attr]) => {
+        const el = document.querySelector(sel);
+        if (el && !origTexts.has(el)) {
+          origTexts.set(el, { attr, text: el.getAttribute(attr) || "" });
+        }
+      });
+    }
+
+    async function translateString(text, targetLang) {
+      if (!text || targetLang === "pt-BR") return text;
+      const shortLang = targetLang.split("-")[0];
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=pt|${encodeURIComponent(shortLang)}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        const out = data?.responseData?.translatedText;
+        if (out && !/MYMEMORY WARNING/i.test(out)) return out;
+      } catch {}
+      return text;
+    }
+
+    async function translateAppUI(targetLang) {
+      captureTranslatableNodes();
+      for (const [el, saved] of origTexts.entries()) {
+        if (typeof saved === "string") {
+          el.textContent = await translateString(saved, targetLang);
+        } else if (saved && saved.attr) {
+          el.setAttribute(saved.attr, await translateString(saved.text, targetLang));
+        }
+      }
+      if (targetLang !== "pt-BR") {
+        const aiBubbles = aiChatLog.querySelectorAll(".chat-bubble");
+        for (const b of aiBubbles) {
+          if (b.textContent && b.textContent.trim()) {
+            b.textContent = await translateString(b.textContent, targetLang);
+          }
+        }
+      }
+    }
+
+    if (langSelect) {
+      langSelect.onchange = async () => {
+        await translateAppUI(langSelect.value);
+      };
+    }
+    
     function renderMonthHistory() {
       const strip = document.getElementById("monthHistoryStrip");
       if (!strip) return;
