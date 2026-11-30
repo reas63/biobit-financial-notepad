@@ -1126,8 +1126,13 @@
       aiChatLog.appendChild(wrap);
       aiChatLog.scrollTop = aiChatLog.scrollHeight;
       if (currentLang !== "pt-BR") {
+        translateVisibleTapeLabels(currentLang);
         clearTimeout(window.__bioRetranslateTimer);
-        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 180);
+        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 220);
+      } else {
+        document.querySelectorAll(".tape-label[data-orig-label]").forEach((el) => {
+          el.textContent = el.dataset.origLabel;
+        });
       }
       return bubble;
     }
@@ -1457,6 +1462,110 @@
       "dezembro": { "en-US": "December", "es-ES": "Diciembre", "fr-FR": "Décembre", "de-DE": "Dezember", "it-IT": "Dicembre" }
     };
 
+    
+    const TAPE_DESC_DICT = {
+      "en-US": {
+        "empréstimo": "loan",
+        "emprestimo": "loan",
+        "empréstimo caixa": "Caixa loan",
+        "empréstimo mercado pago": "Mercado Pago loan",
+        "empréstimo bradesco": "Bradesco loan",
+        "agua": "water",
+        "água": "water",
+        "imposto": "tax",
+        "salário": "salary",
+        "salario": "salary",
+        "luz": "power",
+        "conta de luz": "power bill",
+        "internet": "internet"
+      },
+      "es-ES": {
+        "empréstimo": "préstamo",
+        "emprestimo": "préstamo",
+        "empréstimo caixa": "préstamo Caixa",
+        "empréstimo mercado pago": "préstamo Mercado Pago",
+        "empréstimo bradesco": "préstamo Bradesco",
+        "agua": "agua",
+        "água": "agua",
+        "imposto": "impuesto",
+        "salário": "salario",
+        "salario": "salario",
+        "luz": "luz",
+        "conta de luz": "recibo de luz",
+        "internet": "internet"
+      },
+      "fr-FR": {
+        "empréstimo": "prêt",
+        "emprestimo": "prêt",
+        "agua": "eau",
+        "água": "eau",
+        "imposto": "impôt",
+        "salário": "salaire",
+        "luz": "électricité"
+      },
+      "de-DE": {
+        "empréstimo": "Darlehen",
+        "emprestimo": "Darlehen",
+        "agua": "Wasser",
+        "água": "Wasser",
+        "imposto": "Steuer",
+        "salário": "Gehalt",
+        "luz": "Strom"
+      },
+      "it-IT": {
+        "empréstimo": "prestito",
+        "emprestimo": "prestito",
+        "agua": "acqua",
+        "água": "acqua",
+        "imposto": "imposta",
+        "salário": "stipendio",
+        "luz": "luce"
+      }
+    };
+
+    function translateTapeLabelSync(labelText, langCode) {
+      const clean = String(labelText || "parcela");
+      if (!langCode || langCode === "pt-BR") return clean;
+      const lower = clean.toLowerCase().trim();
+      const dict = TAPE_DESC_DICT[langCode] || {};
+      if (dict[lower]) return dict[lower];
+      if (dynamicCache[langCode + "::" + clean]) return dynamicCache[langCode + "::" + clean];
+      if (dynamicCache[langCode + "::" + lower]) return dynamicCache[langCode + "::" + lower];
+
+      let out = clean;
+      Object.keys(dict).sort((a, b) => b.length - a.length).forEach((ptKey) => {
+        const re = new RegExp("\\b" + ptKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi");
+        out = out.replace(re, dict[ptKey]);
+      });
+      return out;
+    }
+
+    async function translateVisibleTapeLabels(langCode) {
+      if (!langCode || langCode === "pt-BR") return;
+      const labels = [...document.querySelectorAll(".tape-label")];
+      const missing = [];
+      labels.forEach((el) => {
+        if (!el.dataset.origLabel) el.dataset.origLabel = el.textContent || "";
+        const orig = el.dataset.origLabel.trim();
+        if (!orig) return;
+        const instant = translateTapeLabelSync(orig, langCode);
+        if (instant !== orig) {
+          el.textContent = instant;
+        } else if (!dynamicCache[langCode + "::" + orig] && !/^[a-z0-9\s._-]+$/i.test(orig)) {
+          missing.push(orig);
+        }
+      });
+      if (missing.length) {
+        const map = await queryWorkerTranslation([...new Set(missing)], langCode);
+        labels.forEach((el) => {
+          const orig = (el.dataset.origLabel || "").trim();
+          if (orig && map[orig]) {
+            el.textContent = map[orig];
+          }
+        });
+      }
+    }
+
     function translateMonthText(str, langCode) {
       if (!str || !langCode || langCode === "pt-BR") return str;
       return String(str).replace(
@@ -1714,7 +1823,7 @@
         row.innerHTML = `
           <button type="button" class="tape-sign-btn ${isIncome ? "plus" : "minus"}" title="Mudar sinal + ou -">${signChar}</button>
           <span class="tape-amount ${colorClass}">${fmtNum(amt)}</span>
-          <span class="tape-label">${item.title || "parcela"}</span>
+          <span class="tape-label">${translateTapeLabelSync(item.title || "parcela", currentLang)}</span>
           <div class="tape-actions">
             <button type="button" class="mini-del btn-up" title="Mover para cima">↑</button>
             <button type="button" class="mini-del btn-down" title="Mover para baixo">↓</button>
@@ -1788,8 +1897,13 @@
         tapeFeed.scrollTop = tapeFeed.scrollHeight;
       }
       if (currentLang !== "pt-BR") {
+        translateVisibleTapeLabels(currentLang);
         clearTimeout(window.__bioRetranslateTimer);
-        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 180);
+        window.__bioRetranslateTimer = setTimeout(() => { translateAppUI(currentLang); }, 220);
+      } else {
+        document.querySelectorAll(".tape-label[data-orig-label]").forEach((el) => {
+          el.textContent = el.dataset.origLabel;
+        });
       }
     }
 
