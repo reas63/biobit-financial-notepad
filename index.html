@@ -1914,25 +1914,75 @@
       return outMap;
     }
 
+    
+    function isPortugueseLang(langCode) {
+      const v = String(langCode || "").toLowerCase().trim();
+      return !v || v === "pt" || v.startsWith("pt-") || v.includes("portug");
+    }
+
+    function restoreAllPortugueseNow() {
+      currentLang = "pt-BR";
+      if (langSelect && !isPortugueseLang(langSelect.value)) {
+        langSelect.value = "pt-BR";
+      }
+
+      const { textNodes, attrEls } = snapshotDom();
+      textNodes.forEach((n) => {
+        const orig = origNodeText.get(n);
+        if (typeof orig === "string") {
+          n.nodeValue = orig;
+        }
+      });
+
+      attrEls.forEach((el) => {
+        const saved = origAttrMap.get(el);
+        if (!saved) return;
+        if (saved.placeholder !== null) el.setAttribute("placeholder", saved.placeholder);
+        if (saved.title !== null) el.setAttribute("title", saved.title);
+      });
+
+      document.querySelectorAll(".tape-label, #tapeFeed [data-orig-label]").forEach((el) => {
+        if (el.dataset && typeof el.dataset.origLabel === "string" && el.dataset.origLabel.length > 0) {
+          el.textContent = el.dataset.origLabel;
+        }
+      });
+
+      const periodEl = document.getElementById("periodLabel");
+      if (periodEl && typeof currentPeriod === "string" && currentPeriod) {
+        periodEl.textContent = currentPeriod;
+      }
+
+      const chatBox = document.getElementById("aiChatLog");
+      if (chatBox) {
+        chatBox.querySelectorAll("[data-orig-chat]").forEach((el) => {
+          if (typeof el.dataset.origChat === "string" && el.dataset.origChat.length > 0) {
+            el.textContent = el.dataset.origChat;
+          }
+        });
+        const walkChat = document.createTreeWalker(chatBox, NodeFilter.SHOW_TEXT);
+        let cn;
+        while ((cn = walkChat.nextNode())) {
+          if (typeof cn.__origChatText === "string" && cn.__origChatText.length > 0) {
+            cn.nodeValue = cn.__origChatText;
+          }
+        }
+      }
+
+      if (typeof renderMonthHistory === "function") {
+        try { renderMonthHistory(); } catch {}
+      }
+    }
+
     async function translateAppUI(targetLang) {
       if (isTranslating) return;
       isTranslating = true;
       currentLang = targetLang || "pt-BR";
       try {
-        const { textNodes, attrEls } = snapshotDom();
-        if (currentLang === "pt-BR") {
-          textNodes.forEach((n) => {
-            const orig = origNodeText.get(n);
-            if (typeof orig === "string") n.nodeValue = orig;
-          });
-          attrEls.forEach((el) => {
-            const saved = origAttrMap.get(el);
-            if (!saved) return;
-            if (saved.placeholder !== null) el.setAttribute("placeholder", saved.placeholder);
-            if (saved.title !== null) el.setAttribute("title", saved.title);
-          });
+        if (isPortugueseLang(currentLang)) {
+          restoreAllPortugueseNow();
           return;
         }
+        const { textNodes, attrEls } = snapshotDom();
 
         const unique = new Set();
         textNodes.forEach((n) => {
@@ -2004,14 +2054,20 @@
       langSelect.onchange = async () => {
         langSelect.disabled = true;
         try {
-          currentLang = langSelect.value;
+          const chosen = langSelect.value || "pt-BR";
+          currentLang = chosen;
+          if (isPortugueseLang(chosen)) {
+            restoreAllPortugueseNow();
+            setTimeout(() => restoreAllPortugueseNow(), 120);
+            return;
+          }
           installChatMutationTranslator();
           await translateVisibleTapeLabels(currentLang);
           await translateAppUI(currentLang);
           await translateVisibleTapeLabels(currentLang);
           await translateChatMessages(currentLang);
           setTimeout(() => {
-            if (currentLang && currentLang !== "pt-BR") {
+            if (currentLang && !isPortugueseLang(currentLang)) {
               translateChatMessages(currentLang);
             }
           }, 300);
