@@ -1647,12 +1647,68 @@
       return out;
     }
 
+    
+    const CHAT_EXACT_FALLBACK = {
+      "en-US": {
+        "Com base nos dados fornecidos, posso analisar suas contas e parcelas do mês de janeiro de 2027.": "Based on the provided data, I can analyze your bills and installments for January 2027."
+      },
+      "es-ES": {
+        "Com base nos dados fornecidos, posso analisar suas contas e parcelas do mês de janeiro de 2027.": "Según los datos proporcionados, puedo analizar tus cuentas y cuotas del mes de enero de 2027."
+      }
+    };
+
+    function isModelTranslationRefusal(str) {
+      const low = String(str || "").toLowerCase();
+      return (
+        low.includes("not able to translate") ||
+        low.includes("unable to translate") ||
+        low.includes("single word or acronym") ||
+        low.includes("without any context") ||
+        low.includes("doesn't appear to be in a language other than") ||
+        low.includes("does not appear to be in a language other than") ||
+        low.includes("no text provided") ||
+        low.includes("please provide the text")
+      );
+    }
+
+    async function fallbackTranslateViaApi(cleanText, langCode) {
+      const exactDict = CHAT_EXACT_FALLBACK[langCode] || {};
+      if (exactDict[cleanText]) return exactDict[cleanText];
+
+      const low = cleanText.toLowerCase();
+      const matchedKey = Object.keys(exactDict).find((k) => k.toLowerCase() === low);
+      if (matchedKey) return exactDict[matchedKey];
+
+      const shortTarget = langCode === "en-US" ? "en" : langCode === "es-ES" ? "es" : langCode.split("-")[0];
+      if (shortTarget !== "en" && shortTarget !== "es") return null;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText.slice(0, 480))}&langpair=pt|${encodeURIComponent(shortTarget)}`;
+        const r = await fetch(url, { signal: controller.signal });
+        const d = await r.json();
+        const tr = d && d.responseData && d.responseData.translatedText;
+        if (tr && typeof tr === "string" && tr.trim() && !/MYMEMORY WARNING/i.test(tr) && !isModelTranslationRefusal(tr)) {
+          return tr.trim();
+        }
+      } catch {
+      } finally {
+        clearTimeout(timer);
+      }
+      return null;
+    }
+
     async function translateSingleChatItem(srcText, langCode) {
       const clean = String(srcText || "").trim();
-      if (!clean || !langCode || langCode === "pt-BR") return clean;
+      if (!clean || !langCode || isPortugueseLang(langCode)) return clean;
       const cacheKey = "chat::" + langCode + "::" + clean;
-      if (dynamicCache[cacheKey]) return dynamicCache[cacheKey];
-      if (dynamicCache[langCode + "::" + clean]) return dynamicCache[langCode + "::" + clean];
+      if (dynamicCache[cacheKey] && !isModelTranslationRefusal(dynamicCache[cacheKey])) {
+        return dynamicCache[cacheKey];
+      }
+      if (dynamicCache[langCode + "::" + clean] && !isModelTranslationRefusal(dynamicCache[langCode + "::" + clean])) {
+        return dynamicCache[langCode + "::" + clean];
+      }
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
@@ -1662,8 +1718,8 @@
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            system: `Translate the following chat message accurately into ${LANG_NAMES[langCode] || langCode}. Keep numbers, currency values, and bullet/numbered structure. Output ONLY the translated text without quotes or commentary.`,
-            prompt: clean,
+            system: `You are a direct translation engine. Translate the user's text directly into ${LANG_NAMES[langCode] || langCode}, even if it is short or a single word/phrase. Never refuse and never explain. Return ONLY the translated text.`,
+            prompt: `Translate to ${LANG_NAMES[langCode] || langCode}: ${clean}`,
             text: clean
           })
         });
@@ -1672,13 +1728,19 @@
         try { parsed = JSON.parse(raw); } catch { parsed = null; }
         let out = (parsed && (parsed.text || parsed.response || parsed.output || parsed.result?.response)) || raw;
         out = String(out || "").trim().replace(/^["']|["']$/g, "");
-        if (out && !/MYMEMORY WARNING/i.test(out)) {
+        if (out && !/MYMEMORY WARNING/i.test(out) && !isModelTranslationRefusal(out)) {
           dynamicCache[cacheKey] = out;
           return out;
         }
       } catch {
       } finally {
         clearTimeout(timer);
+      }
+
+      const apiFallback = await fallbackTranslateViaApi(clean, langCode);
+      if (apiFallback) {
+        dynamicCache[cacheKey] = apiFallback;
+        return apiFallback;
       }
       return translateChatTextFast(clean, langCode);
     }
